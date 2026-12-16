@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Empty, Field, Modal, PayFields, rp, tgl } from "../../ui";
+import { api, Empty, Field, Modal, PayFields, rp, tgl, todayLocal } from "../../ui";
 import FinanceTabs from "../Tabs";
 const ST: Record<string, string> = { Lunas: "bg-emerald-50 text-emerald-800", Nihil: "bg-slate-100 text-slate-600", Berjalan: "bg-sky-50 text-sky-800", "Belum disetor": "bg-amber-50 text-amber-800", Terlambat: "bg-red-50 text-red-800" };
 export default function Tax() {
@@ -31,7 +31,7 @@ export default function Tax() {
       {pay && <Modal title={`Catat setoran PPN ${pay.period}`} onClose={() => setPay(null)}><form onSubmit={save} className="space-y-3">
         {err && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
         <Field l="Jumlah disetor (Rp)"><input name="amount" type="number" min="1" defaultValue={pay.left} className="inp" required /></Field>
-        <Field l="Tanggal setor"><input name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} className="inp" required /></Field><Field l="NTPN (opsional)"><input name="ntpn" className="inp" /></Field>
+        <Field l="Tanggal setor"><input name="date" type="date" defaultValue={todayLocal()} className="inp" required /></Field><Field l="NTPN (opsional)"><input name="ntpn" className="inp" /></Field>
         <PayFields label="Dibayar dari" /><button className="btn w-full">Simpan setoran</button><p className="text-xs text-slate-500">Setoran PPN mengurangi kewajiban pajak dan tidak dihitung sebagai beban usaha.</p></form></Modal>}
     </div>
   );

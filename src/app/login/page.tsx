@@ -17,10 +17,10 @@ export default function Login() {
       <div className="hidden h-full w-full flex-col justify-end rounded-3xl bg-ink p-10 text-white lg:flex">
         <h1 className="text-4xl font-extrabold leading-tight">Semua aset kantor,<br />satu catatan yang rapi.</h1>
         <p className="mt-3 max-w-sm text-white/70">Ajukan pinjam, setujui, serah terima, dan pantau kondisi aset tanpa spreadsheet.</p>
-        <ul className="mt-8 space-y-3 text-sm">{["Persetujuan & serah terima terdokumentasi", "Denda keterlambatan dihitung otomatis", "Katalog & pemesanan aset real-time", "Laporan siap export ke Excel"].map((t) => <li key={t} className="flex items-center gap-3"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#00BF63] text-xs font-bold text-ink">✓</span>{t}</li>)}</ul>
+        <ul className="mt-8 space-y-3 text-sm">{["Persetujuan & serah terima terdokumentasi", "Denda keterlambatan dihitung otomatis", "Katalog & pemesanan aset real-time", "Laporan siap export ke Excel"].map((t) => <li key={t} className="flex items-center gap-3"><span className="grid h-6 w-6 place-items-center rounded-full bg-leaf text-xs font-bold text-ink">✓</span>{t}</li>)}</ul>
       </div>
       <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-6">
-        <img src="/logo.png" alt="AsetKu Corporate" className="mx-auto h-24 w-auto" />
+        <img src="/logo.png" alt="AsetKu Corporate" className="mx-auto h-14 w-auto" />
         <h2 className="text-2xl font-bold">{reg ? "Buat akun" : "Masuk"}</h2>
         {ok && <p className="rounded bg-emerald-50 p-2 text-sm text-emerald-800">{ok}</p>}
         {err && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}

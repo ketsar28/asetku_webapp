@@ -4,15 +4,22 @@ import { payInfo } from "@/lib/finance";
 import { notify } from "@/lib/notify";
 import { refundToWallet } from "@/lib/wallet";
 import { loanIncomeTx } from "@/lib/finance";
+import { lateDays } from "@/lib/loan";
+import { FINE_PER_DAY } from "@/lib/pricing";
+/** Kunci baris pesanan (query pertama di transaksi) supaya dua aksi bersamaan pada pesanan yang sama berjalan bergantian. */
+const lockLoan = (tx: any, id: number) => tx.$queryRaw`SELECT id FROM loan_requests WHERE id = ${id} FOR UPDATE`;
 /** POST {action: approve|reject|checkout|checkin, note?, condition?} */
 export const POST = route(["admin", "staff"], async (s, req: Request, { params }: { params: { id: string } }) => {
   const body = await req.json(); const { action, note, condition } = body;
-  const pay = () => payInfo(body);
   const out = await prisma.$transaction(async (tx) => {
+    await lockLoan(tx, Number(params.id));
     const loan = await tx.loanRequest.findUnique({ where: { id: Number(params.id) }, include: { asset: true } });
     if (!loan) throw new ApiError(404, "Pengajuan tidak ditemukan");
     const log = (actionType: any, description: string) =>
       tx.assetLog.create({ data: { assetId: loan.assetId, actionType, description, performedBy: s!.id } });
+    // Cara bayar untuk pencatatan di serah terima: dari form admin bila diisi, kalau tidak pakai pilihan penyewa apa adanya
+    // (tanpa validasi ulang nomor rekening, karena pembayaran online/kartu memang tidak menyimpan nomor rekening).
+    const loanPay = () => (body.paymentMethod ? payInfo(body) : { paymentMethod: loan.paymentMethod === "wallet" ? "cash" : loan.paymentMethod, bankName: loan.bankName, accountName: loan.accountName, accountNo: loan.accountNo });
     const must = (st: string[]) => { if (!st.includes(loan.status)) throw new ApiError(409, `Status saat ini "${loan.status}" tidak valid untuk aksi ini`); };
 
     if (action === "approve") {
@@ -30,7 +37,7 @@ export const POST = route(["admin", "staff"], async (s, req: Request, { params }
       if (loan.extensionOf) { // perpanjangan: aset sudah di tangan penyewa, cukup aktifkan dan geser tanggal kembali pesanan induk
         const parent = await tx.loanRequest.findFirst({ where: { requestNumber: loan.extensionOf, status: { in: ["on_loan", "overdue"] } } });
         if (!parent) throw new ApiError(409, "Pesanan induk sudah dikembalikan; perpanjangan tidak dapat diaktifkan");
-        if (Number(loan.rentalFee) > 0 && loan.paymentStatus !== "paid") await tx.transaction.createMany({ data: loanIncomeTx(loan, loan.asset.name, payInfo(body.paymentMethod ? body : loan), new Date(), { id: s!.id, name: s!.name }) });
+        if (Number(loan.rentalFee) > 0 && loan.paymentStatus !== "paid") await tx.transaction.createMany({ data: loanIncomeTx(loan, loan.asset.name, loanPay(), new Date(), { id: s!.id, name: s!.name }) });
         await tx.loanRequest.update({ where: { id: parent.id }, data: { expectedReturnDate: loan.expectedReturnDate, status: "on_loan" } });
         await log("updated", `Perpanjangan ${loan.requestNumber} diaktifkan hingga ${loan.expectedReturnDate.toISOString().slice(0, 10)}`);
         return tx.loanRequest.update({ where: { id: loan.id }, data: { status: "on_loan", paymentStatus: "paid", paidAt: loan.paidAt ?? new Date() } });
@@ -38,7 +45,7 @@ export const POST = route(["admin", "staff"], async (s, req: Request, { params }
       const a = await tx.asset.updateMany({ where: { id: loan.assetId, status: "available" }, data: { status: "borrowed" } });
       if (!a.count) throw new ApiError(409, "Aset tidak tersedia");
       await log("updated", `Check-out ${loan.requestNumber}`);
-      if (Number(loan.rentalFee) > 0 && loan.paymentStatus !== "paid") await tx.transaction.createMany({ data: loanIncomeTx(loan, loan.asset.name, payInfo(body.paymentMethod ? body : loan), new Date(), { id: s!.id, name: s!.name }) });
+      if (Number(loan.rentalFee) > 0 && loan.paymentStatus !== "paid") await tx.transaction.createMany({ data: loanIncomeTx(loan, loan.asset.name, loanPay(), new Date(), { id: s!.id, name: s!.name }) });
       return tx.loanRequest.update({ where: { id: loan.id }, data: { status: "on_loan", paymentStatus: "paid", paidAt: loan.paidAt ?? new Date() } });
     }
     if (action === "checkin") {
@@ -46,11 +53,18 @@ export const POST = route(["admin", "staff"], async (s, req: Request, { params }
       if (loan.extensionOf) throw new ApiError(409, "Perpanjangan dikembalikan bersama pesanan induknya. Terima pengembalian pada pesanan induk.");
       const cond = ["good", "damaged", "maintenance"].includes(condition) ? condition : "good";
       const now = new Date();
-      const late = Math.max(0, Math.ceil((+now - +loan.expectedReturnDate) / 86400000));
-      const fine = late * Number(process.env.FINE_PER_DAY ?? 10000), damage = Math.max(0, Math.round(Number(body.damageFee) || 0));
-      if (fine > 0) await tx.transaction.create({ data: { type: "income", category: "Denda keterlambatan", amount: fine, description: `Denda ${loan.requestNumber} (${late} hari terlambat)`, txDate: now, source: "fine", assetId: loan.assetId, refNo: loan.requestNumber, ...payInfo(body.paymentMethod ? body : loan), createdBy: s!.id, createdByName: s!.name } });
-      if (damage > 0) await tx.transaction.create({ data: { type: "income", category: "Denda kerusakan", amount: damage, description: `Denda kerusakan ${loan.requestNumber}`, txDate: now, source: "damage", assetId: loan.assetId, refNo: loan.requestNumber, ...payInfo(body.paymentMethod ? body : loan), createdBy: s!.id, createdByName: s!.name } });
-      await tx.loanRequest.updateMany({ where: { extensionOf: loan.requestNumber, status: "on_loan" }, data: { status: "returned", actualReturnDate: now } });
+      const late = lateDays(loan.expectedReturnDate, now); // dihitung dari akhir hari jatuh tempo (WIB), bukan jam 07:00
+      // denda dibayar di tempat saat pengembalian: pakai cara bayar dari form, default tunai
+      const finePay = body.paymentMethod ? payInfo(body) : { paymentMethod: "cash", bankName: null, accountName: null, accountNo: null };
+      const fine = late * FINE_PER_DAY, damage = Math.max(0, Math.round(Number(body.damageFee) || 0));
+      if (fine > 0) await tx.transaction.create({ data: { type: "income", category: "Denda keterlambatan", amount: fine, description: `Denda ${loan.requestNumber} (${late} hari terlambat)`, txDate: now, source: "fine", assetId: loan.assetId, refNo: loan.requestNumber, ...finePay, createdBy: s!.id, createdByName: s!.name } });
+      if (damage > 0) await tx.transaction.create({ data: { type: "income", category: "Denda kerusakan", amount: damage, description: `Denda kerusakan ${loan.requestNumber}`, txDate: now, source: "damage", assetId: loan.assetId, refNo: loan.requestNumber, ...finePay, createdBy: s!.id, createdByName: s!.name } });
+      await tx.loanRequest.updateMany({ where: { extensionOf: loan.requestNumber, status: { in: ["on_loan", "overdue"] } }, data: { status: "returned", actualReturnDate: now } });
+      // perpanjangan yang belum aktif tidak lagi relevan karena aset sudah kembali: batalkan, refund bila sudah dibayar
+      for (const x of await tx.loanRequest.findMany({ where: { extensionOf: loan.requestNumber, status: { in: ["pending", "approved"] } } })) {
+        await tx.loanRequest.update({ where: { id: x.id }, data: { status: "rejected", adminNote: "Dibatalkan otomatis: aset sudah dikembalikan sebelum perpanjangan aktif" } });
+        if (x.paymentStatus === "paid") await refundToWallet(tx, x, loan.asset.name, { id: s!.id, name: s!.name });
+      }
       await tx.asset.update({ where: { id: loan.assetId }, data: { status: "available", condition: cond } });
       await log(cond === "good" ? "updated" : "condition_change", `Check-in ${loan.requestNumber}, kondisi: ${cond}, telat ${late} hari`);
       return tx.loanRequest.update({ where: { id: loan.id }, data: { status: "returned", actualReturnDate: now, fineAmount: fine + damage, damageFee: damage, adminNote: note ?? loan.adminNote } });
@@ -68,13 +82,13 @@ export const POST = route(["admin", "staff"], async (s, req: Request, { params }
   return out;
 });
 export const DELETE = route(["user", "staff", "admin"], async (s, _r: Request, { params }: { params: { id: string } }) => {
-  const loan = await prisma.loanRequest.findUnique({ where: { id: Number(params.id) } });
-  if (!loan || (s!.role === "user" && loan.userId !== s!.id)) throw new ApiError(404, "Pengajuan tidak ditemukan");
-  if (loan.status !== "pending") throw new ApiError(409, "Hanya pengajuan yang masih menunggu yang bisa dibatalkan");
-  if (loan.paymentStatus === "verifying") throw new ApiError(409, "Bukti transfer Anda sedang diverifikasi. Tunggu hasilnya sebelum membatalkan.");
   return prisma.$transaction(async (tx) => {
-    const full = await tx.loanRequest.findUniqueOrThrow({ where: { id: loan.id }, include: { asset: true } });
-    const upd = await tx.loanRequest.update({ where: { id: loan.id }, data: { status: "rejected", adminNote: "Dibatalkan oleh penyewa" } });
+    await lockLoan(tx, Number(params.id));
+    const full = await tx.loanRequest.findUnique({ where: { id: Number(params.id) }, include: { asset: true } });
+    if (!full || (s!.role === "user" && full.userId !== s!.id)) throw new ApiError(404, "Pengajuan tidak ditemukan");
+    if (full.status !== "pending") throw new ApiError(409, "Hanya pengajuan yang masih menunggu yang bisa dibatalkan");
+    if (full.paymentStatus === "verifying") throw new ApiError(409, "Bukti transfer Anda sedang diverifikasi. Tunggu hasilnya sebelum membatalkan.");
+    const upd = await tx.loanRequest.update({ where: { id: full.id }, data: { status: "rejected", adminNote: s!.role === "user" ? "Dibatalkan oleh penyewa" : `Dibatalkan oleh ${s!.role} (${s!.name})` } });
     if (full.paymentStatus === "paid") await refundToWallet(tx, full, full.asset.name, { id: s!.id, name: s!.name });
     return upd;
   });

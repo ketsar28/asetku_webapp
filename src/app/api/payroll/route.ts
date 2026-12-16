@@ -26,6 +26,10 @@ export const PATCH = route(["admin"], async (_s, req: Request) => {
   const n = (v: unknown, d: number) => (v === undefined || v === "" ? d : Math.max(0, Number(v) || 0));
   const base = n(b.baseSalary, Number(p.baseSalary)), allowance = n(b.allowance, Number(p.allowance)), overtime = n(b.overtime, Number(p.overtime)), other = n(b.otherDeduction, Number(p.otherDeduction));
   const kpiScore = Math.min(100, n(b.kpiScore, p.kpiScore));
-  const c = calcPay({ base, allowance, kpiScore, overtime, otherDeduction: other, kpiBonus: b.kpiBonus === undefined || b.kpiBonus === "" || b.kpiBonus === null ? undefined : Number(b.kpiBonus) });
-  return prisma.payroll.update({ where: { id: p.id }, data: { baseSalary: base, allowance, kpiScore, overtime, otherDeduction: other, kpiBonus: c.kpiBonus, bpjs: c.bpjs, net: c.net, note: b.note ?? p.note } });
+  const c = calcPay({ base, allowance, kpiScore, overtime, otherDeduction: other, kpiBonus: b.kpiBonus === undefined || b.kpiBonus === "" || b.kpiBonus === null ? undefined : Math.max(0, Number(b.kpiBonus) || 0) });
+  if (c.net < 0) throw new ApiError(400, `Potongan terlalu besar: gaji bersih menjadi minus (Rp ${c.net.toLocaleString("id-ID")}). Kurangi potongan lain.`);
+  // Simpan hanya bila slip masih draft dan lembur belum berubah sejak dibaca (persetujuan lembur bersamaan).
+  const u = await prisma.payroll.updateMany({ where: { id: p.id, status: "draft", overtime: p.overtime }, data: { baseSalary: base, allowance, kpiScore, overtime, otherDeduction: other, kpiBonus: c.kpiBonus, bpjs: c.bpjs, net: c.net, note: b.note ?? p.note } });
+  if (u.count !== 1) throw new ApiError(409, "Slip baru saja berubah (dibayar atau lembur ditambahkan). Muat ulang lalu coba lagi.");
+  return prisma.payroll.findUniqueOrThrow({ where: { id: p.id } });
 });

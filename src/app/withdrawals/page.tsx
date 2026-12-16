@@ -19,7 +19,7 @@ export default function Withdrawals() {
         <div className="card text-sm text-slate-600">Transfer manual ke rekening tujuan, lalu tekan <b>Sudah ditransfer</b> dan isi nomor referensi. Penarikan yang ditolak otomatis dikembalikan ke saldo penyewa.</div></div>
       {err && !ed && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="card overflow-x-auto p-0">{rows.length === 0 ? <Empty text="Belum ada permintaan penarikan." /> :
-        <table className="w-full text-sm"><thead className="border-b bg-paper"><tr>{["Waktu", "Penyewa", "Jumlah", "Rekening tujuan", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+        <table className="cards-sm w-full text-sm"><thead className="border-b bg-paper"><tr>{["Waktu", "Penyewa", "Jumlah", "Rekening tujuan", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{rows.map((r) => <tr key={r.id}><td className="td whitespace-nowrap">{tglWaktu(r.createdAt)}</td><td className="td font-semibold">{r.user?.name}<span className="block text-xs font-normal text-slate-500">{r.user?.phone}</span></td><td className="td font-bold">{rp(r.amount)}</td>
             <td className="td">{r.bankName}<span className="block text-xs text-slate-500">{r.accountName} • {r.accountNo}</span></td>
             <td className="td"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${st[r.status]}`}>{lb[r.status]}</span>{r.note && <span className="block text-xs text-slate-500">{r.note}</span>}</td>

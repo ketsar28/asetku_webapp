@@ -1,5 +1,5 @@
 // Service worker: cache aset statis saja. Halaman login & /api TIDAK pernah disimpan.
-const CACHE = "asetku-v1";
+const CACHE = "asetku-v2"; // naikkan setiap kali logo/ikon/foto di public/ diganti
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/offline.html", "/logo.png"]))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

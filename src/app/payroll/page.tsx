@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Avatar, Badge, Empty, Field, Modal, PayFields, rp, tgl } from "../ui";
+import { api, Avatar, Badge, Empty, Field, Modal, PayFields, monthLocal as thisMonth, rp, tgl } from "../ui";
 import { calcPay } from "@/lib/payroll";
-const thisMonth = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7);
 export default function Payroll() {
   const [period, setPeriod] = useState(thisMonth()); const [rows, setRows] = useState<any[]>([]); const [err, setErr] = useState(""); const [msg, setMsg] = useState("");
   const [ed, setEd] = useState<any>(null); const [pay, setPay] = useState<number[] | null>(null);

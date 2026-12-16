@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, Badge, Empty, Field, UploadField, rp, tgl, tglWaktu } from "../ui";
 import { BANK_ACCOUNTS, WALLET_ACCOUNTS } from "@/lib/company";
-import { charges, due } from "@/lib/pricing";
+import { charges, due, PAY_HOURS } from "@/lib/pricing";
 const GATEWAY = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "true";
 type M = { key: string; label: string; method: "transfer" | "qris" | "cash"; bank: string; kind: "bank" | "wallet" | "qris" | "card" | "paylater" | "cash" | "balance"; gateway?: boolean; acct?: { no: string; name: string } };
 const VA: [string, string][] = [["bca", "BCA"], ["bni", "BNI"], ["bri", "BRI"], ["permata", "Bank Permata"], ["mandiri", "Bank Mandiri"], ["cimb", "CIMB Niaga"]];
@@ -26,7 +26,7 @@ export default function Checkout() {
   const allPaid = rows.length > 0 && rows.every((r) => r.paymentStatus === "paid"), verifying = rows.some((r) => r.paymentStatus === "verifying");
   const pending = rows.some((r) => r.status === "pending"), rejected = rows.length > 0 && rows.every((r) => r.status === "rejected");
   const canPay = rows.length > 0 && !allPaid && !verifying && rows.every((r) => ["pending", "approved"].includes(r.status));
-  const deadline = canPay && rows[0] ? new Date(+new Date(rows[0].createdAt) + Number(process.env.NEXT_PUBLIC_PAY_DEADLINE_HOURS ?? 24) * 3600000) : null;
+  const deadline = canPay && rows[0] ? new Date(+new Date(rows[0].createdAt) + PAY_HOURS * 3600000) : null;
   const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => setMsg("Tersalin ke clipboard."));
   const run = (p: Promise<any>, ok: string) => p.then(() => { setErr(""); setMsg(ok); load(); }).catch((x) => { setMsg(""); setErr(x.message); });
   const save = (m: M) => run(api("/api/checkout", "POST", { loanId: rows[0].id, paymentMethod: m.method, bankName: m.bank }), "Pilihan pembayaran tersimpan.");

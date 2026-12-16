@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { ApiError } from "./api";
+import { parseDayStart, parseDayEnd } from "./period";
 export function payInfo(b: any) {
   const m = ["cash", "transfer", "qris"].includes(b?.paymentMethod) ? b.paymentMethod : "cash";
   if (m === "cash") return { paymentMethod: m, bankName: null, accountName: null, accountNo: null };
@@ -15,10 +16,11 @@ export function stamp(d?: Date | string | null) {
   if (d && x.getHours() + x.getMinutes() + x.getSeconds() === 0) { const n = new Date(); x.setHours(n.getHours(), n.getMinutes(), n.getSeconds()); }
   return x;
 }
+export { periodOf, monthStart } from "./period";
 export function queryTx(sp: URLSearchParams) {
   const from = sp.get("from"), to = sp.get("to"), type = sp.get("type"), method = sp.get("method");
   return prisma.transaction.findMany({
-    where: { voidedAt: null, approval: "approved", ...(from || to ? { txDate: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lte: new Date(to + "T23:59:59") } : {}) } } : {}), ...(type === "income" || type === "expense" ? { type } : {}), ...(method ? { paymentMethod: method } : {}) },
+    where: { voidedAt: null, approval: "approved", ...(from || to ? { txDate: { ...(from ? { gte: parseDayStart(from) } : {}), ...(to ? { lte: parseDayEnd(to) } : {}) } } : {}), ...(type === "income" || type === "expense" ? { type } : {}), ...(method ? { paymentMethod: method } : {}) },
     orderBy: { txDate: "desc" }, take: 5000,
   });
 }
