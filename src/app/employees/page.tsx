@@ -1,9 +1,10 @@
 "use client";
+import { confirmDialog } from "../dialog";
 import { useEffect, useState } from "react";
 import { api, Avatar, Empty, Field, Modal, UploadField, rp, tgl } from "../ui";
 import { POSITIONS, tenure } from "@/lib/payroll";
 import { BANKS } from "@/lib/banks";
-const kpiColor = (s: number) => (s >= 85 ? "bg-[#00BF63]" : s >= 70 ? "bg-amber-500" : "bg-red-600");
+const kpiColor = (s: number) => (s >= 85 ? "bg-leaf" : s >= 70 ? "bg-amber-500" : "bg-red-600");
 const day = (d?: string) => (d ? d.slice(0, 10) : "");
 export default function Employees() {
   const [rows, setRows] = useState<any[]>([]); const [pos, setPos] = useState(""); const [q, setQ] = useState("");
@@ -17,7 +18,7 @@ export default function Employees() {
     ev.preventDefault(); const f: any = Object.fromEntries(new FormData(ev.currentTarget));
     try { edit.id ? await api("/api/employees", "PATCH", { ...f, id: edit.id }) : await api("/api/employees", "POST", f); setEdit(null); setErr(""); load(); } catch (x: any) { setErr(x.message); }
   }
-  const del = (e: any) => confirm(`Hapus ${e.name}?`) && api("/api/employees", "DELETE", { id: e.id }).then(() => { setView(null); load(); }).catch((x) => { setErr(x.message); setView(null); });
+  const del = async (e: any) => (await confirmDialog({ title: `Hapus ${e.name}?`, message: "Data karyawan beserta akun loginnya akan dihapus.", tone: "danger", confirmText: "Hapus karyawan" })) && api("/api/employees", "DELETE", { id: e.id }).then(() => { setView(null); load(); }).catch((x) => { setErr(x.message); setView(null); });
   const v = edit ?? {};
   return (
     <div className="space-y-4">

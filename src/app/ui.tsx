@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { BANKS, EWALLETS } from "@/lib/banks";
+import type { UploadKind } from "@/lib/uploads";
 const tone: Record<string, string> = {
   paid: "bg-emerald-50 text-emerald-800", refund_due: "bg-amber-50 text-amber-800", refunded: "bg-sky-50 text-sky-800", verifying: "bg-sky-50 text-sky-800", unpaid: "bg-amber-50 text-amber-800",
   scheduled: "bg-amber-50 text-amber-800", in_progress: "bg-sky-50 text-sky-800", completed: "bg-emerald-50 text-emerald-800",
@@ -8,18 +9,23 @@ const tone: Record<string, string> = {
   borrowed: "bg-sky-50 text-sky-800", on_loan: "bg-sky-50 text-sky-800", pending: "bg-amber-50 text-amber-800", maintenance: "bg-amber-50 text-amber-800",
   damaged: "bg-red-50 text-red-800", overdue: "bg-red-50 text-red-800", rejected: "bg-red-50 text-red-800", disposed: "bg-slate-100 text-slate-600", sold: "bg-red-100 text-red-800",
 };
-const label: Record<string, string> = { available: "Tersedia", borrowed: "Dipinjam", disposed: "Dihapus", sold: "Stok habis", good: "Baik", damaged: "Rusak", maintenance: "Perawatan",
+const label: Record<string, string> = { available: "Tersedia", borrowed: "Dipinjam", disposed: "Dihapus", sold: "Terjual / ditahan", good: "Baik", damaged: "Rusak", maintenance: "Perawatan",
   pending: "Menunggu", approved: "Disetujui", rejected: "Ditolak", on_loan: "Dipinjam", returned: "Dikembalikan", overdue: "Terlambat", paid: "Lunas", refund_due: "Menunggu refund", refunded: "Refund selesai", verifying: "Menunggu verifikasi", unpaid: "Belum dibayar", scheduled: "Dijadwalkan", in_progress: "Dikerjakan", completed: "Selesai" };
 export const Badge = ({ v }: { v: string }) => <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone[v] ?? "bg-slate-100"}`}>{label[v] ?? v}</span>;
 export const rp = (n: unknown) => `Rp ${Number(n ?? 0).toLocaleString("id-ID")}`;
 export const tglWaktu = (d?: string) => (d ? new Date(d).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(/\./g, ":") : "-");
 export const tgl = (d?: string) => (d ? new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "-");
+/** Tanggal/bulan hari ini menurut jam lokal browser ("YYYY-MM-DD" / "YYYY-MM"), untuk nilai awal input. */
+export const todayLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+export const monthLocal = () => todayLocal().slice(0, 7);
+/** Tombol kecil untuk aksi di baris tabel. */
+export const BTN_SM = "btn !px-3 !py-1.5 !text-[13px]", BTN_GHOST_SM = "btn-ghost !px-2.5 !py-1.5 !text-[13px]", BTN_DANGER_SM = "btn-ghost btn-danger !px-2.5 !py-1.5 !text-[13px]";
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button onClick={onClose} aria-label="Tutup" className="text-2xl leading-none text-slate-400">×</button></div>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-[2px] animate-[fade_.15s_ease-out] sm:items-center sm:p-4">
+      <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl animate-[pop_.18s_ease-out] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 place-items-center rounded-full text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button></div>
         {children}
       </div>
     </div>
@@ -46,7 +52,7 @@ export function PayFields({ label = "Metode pembayaran", def }: { label?: string
   );
 }
 
-export function UploadField({ kind, name, label, current, required }: { kind: "assets" | "proofs" | "employees" | "receipts" | "claims"; name: string; label: string; current?: string | null; required?: boolean }) {
+export function UploadField({ kind, name, label, current, required }: { kind: UploadKind; name: string; label: string; current?: string | null; required?: boolean }) {
   const [url, setUrl] = useState(current ?? ""); const [prev, setPrev] = useState(current ?? ""); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return; setErr(""); setBusy(true); setPrev(URL.createObjectURL(f));

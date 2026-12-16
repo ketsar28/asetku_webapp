@@ -20,7 +20,7 @@ export default function Wallet() {
       {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</p>}
       <div className="rounded-2xl bg-ink p-6 text-white"><p className="text-sm text-white/70">Saldo tersedia</p><p className="text-3xl font-extrabold">{rp(w.balance)}</p>
         <p className="mt-1 text-xs text-white/60">Refund pesanan yang ditolak atau dibatalkan masuk ke sini. Saldo bisa dipakai membayar sewa atau ditarik ke rekening bank.</p>
-        <div className="mt-4 flex flex-wrap gap-2"><button className="rounded-lg bg-[#00BF63] px-4 py-2 text-sm font-bold text-ink disabled:opacity-50" disabled={!w.hasPin || w.balance < 10000} onClick={() => { setM("wd"); setErr(""); }}>Tarik saldo</button>
+        <div className="mt-4 flex flex-wrap gap-2"><button className="rounded-lg bg-leaf px-4 py-2 text-sm font-bold text-ink disabled:opacity-50" disabled={!w.hasPin || w.balance < 10000} onClick={() => { setM("wd"); setErr(""); }}>Tarik saldo</button>
           <button className="rounded-lg border border-white/40 px-4 py-2 text-sm font-semibold" onClick={() => { setM("pin"); setErr(""); }}>{w.hasPin ? "Ubah PIN" : "Buat PIN"}</button></div></div>
       <div className="card"><p className="mb-3 font-bold">Riwayat dompet</p>
         {w.txs.length === 0 ? <Empty text="Belum ada transaksi dompet." /> : <ul className="divide-y">{w.txs.map((t: any) => (

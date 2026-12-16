@@ -1,11 +1,10 @@
 "use client";
+import { confirmDialog } from "../dialog";
 import { useEffect, useState } from "react";
-import { api, Empty, Field, Modal, PayFields, UploadField, rp, tgl } from "../ui";
+import { api, BTN_DANGER_SM as D, BTN_SM as B, Empty, Field, Modal, PayFields, UploadField, rp, tgl, todayLocal as todayStr } from "../ui";
 import { CLAIM_CATEGORIES } from "@/lib/reimburse";
-const B = "btn !px-3 !py-1.5 !text-[13px]", D = "btn-ghost btn-danger !px-2.5 !py-1.5 !text-[13px]";
 const ST: Record<string, [string, string]> = { pending: ["Menunggu", "bg-amber-50 text-amber-800"], paid: ["Sudah dibayar", "bg-emerald-50 text-emerald-800"], rejected: ["Ditolak", "bg-red-50 text-red-800"] };
 const Pill = ({ v }: { v: string }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${(ST[v] ?? ["", ""])[1]}`}>{(ST[v] ?? [v, ""])[0]}</span>;
-const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const ymOf = (d: string) => String(d).slice(0, 7);
 const Nota = ({ url, onOpen }: { url: string; onOpen: (u: string) => void }) => <button type="button" onClick={() => onOpen(url)} aria-label="Lihat foto nota"><img src={url} alt="Foto nota" className="h-12 w-12 rounded-lg border object-cover" /></button>;
 export default function Reimburse() {
@@ -40,10 +39,10 @@ function Mine({ data, load, err, setErr, msg, setMsg, setImg }: any) {
         <button className="btn sm:col-span-2" disabled={busy}>{busy ? "Mengirim…" : "Kirim pengajuan reimburse"}</button>
       </form>
       <div className="card max-h-[60vh] overflow-auto p-0 shadow-sm"><p className="px-5 pb-3 pt-4 font-bold">Riwayat reimburse saya</p>
-        {rows.length === 0 ? <Empty text="Belum ada pengajuan reimburse." /> : <table className="w-full text-sm"><thead className="sticky top-0 z-10 border-y border-slate-200 bg-slate-50"><tr>{["No.", "Tanggal", "Jenis & keperluan", "Nota", "Nominal", "Status", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
+        {rows.length === 0 ? <Empty text="Belum ada pengajuan reimburse." /> : <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-y border-slate-200 bg-slate-50"><tr>{["No.", "Tanggal", "Jenis & keperluan", "Nota", "Nominal", "Status", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{rows.map((r) => <tr key={r.id} className="align-top hover:bg-slate-50/70"><td className="td whitespace-nowrap font-mono text-xs text-slate-500">{r.claimNo}</td><td className="td whitespace-nowrap">{tgl(r.expenseDate)}</td><td className="td min-w-[220px]"><b>{r.category}</b><span className="block text-slate-600">{r.description}</span>{r.adminNote && <span className="mt-1 block text-xs text-slate-500">Catatan admin: {r.adminNote}</span>}</td><td className="td"><Nota url={r.receiptUrl} onOpen={setImg} /></td>
             <td className="td whitespace-nowrap font-semibold tabular-nums">{rp(r.amount)}</td><td className="td"><Pill v={r.status} />{r.paidAt && <span className="mt-1 block text-xs text-slate-500">{tgl(r.paidAt)}</span>}</td>
-            <td className="td text-right">{r.status === "pending" && <button className={D} onClick={() => { if (confirm("Batalkan pengajuan reimburse ini?")) api(`/api/reimbursements/${r.id}`, "DELETE").then(load).catch((x) => setErr(x.message)); }}>Batalkan</button>}</td></tr>)}</tbody></table>}</div>
+            <td className="td text-right">{r.status === "pending" && <button className={D} onClick={async () => { if (await confirmDialog({ title: "Batalkan pengajuan reimburse?", tone: "danger", confirmText: "Batalkan pengajuan", cancelText: "Kembali" })) api(`/api/reimbursements/${r.id}`, "DELETE").then(load).catch((x) => setErr(x.message)); }}>Batalkan</button>}</td></tr>)}</tbody></table>}</div>
     </div>
   );
 }
@@ -65,7 +64,7 @@ function Admin({ rows, load, err, setErr, setImg }: any) {
         <span className="ml-auto rounded-lg bg-paper px-3 py-1.5 text-sm">Menunggu dibayar: <b className="text-amber-700">{rp(sum("pending"))}</b> • Sudah dibayar: <b className="text-moss">{rp(sum("paid"))}</b></span></div>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="card max-h-[70vh] overflow-auto p-0 shadow-sm">{shown.length === 0 ? <Empty text="Tidak ada pengajuan reimburse." /> :
-        <table className="w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["Karyawan", "Tanggal", "Jenis & keperluan", "Nota", "Nominal", "Status", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
+        <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["Karyawan", "Tanggal", "Jenis & keperluan", "Nota", "Nominal", "Status", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{shown.map((r: any) => <tr key={r.id} className="align-top hover:bg-slate-50/70"><td className="td whitespace-nowrap font-semibold text-ink">{r.employee.name}<span className="block text-xs font-normal text-slate-500">{r.claimNo}</span>{r.employee.bankName && <span className="block text-xs font-normal text-slate-500">{r.employee.bankName} {r.employee.accountNo}</span>}</td><td className="td whitespace-nowrap">{tgl(r.expenseDate)}</td>
             <td className="td min-w-[240px]"><b>{r.category}</b><span className="block text-slate-600">{r.description}</span>{r.adminNote && <span className="mt-1 block text-xs text-slate-500">Catatan: {r.adminNote}</span>}</td><td className="td"><Nota url={r.receiptUrl} onOpen={setImg} /></td>
             <td className="td whitespace-nowrap font-semibold tabular-nums">{rp(r.amount)}</td><td className="td"><Pill v={r.status} />{r.paidAt && <span className="mt-1 block text-xs text-slate-500">{tgl(r.paidAt)}</span>}</td>

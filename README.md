@@ -1,160 +1,215 @@
-# Sistem Manajemen Inventaris & Peminjaman Aset
+# AsetKu: Sistem Manajemen Inventaris, Sewa, dan Jual-Beli Aset
 Next.js 14 (App Router) + TypeScript + Tailwind + Prisma + MySQL + JWT (cookie httpOnly) + RBAC.
 
-## Menjalankan
-0. Jalankan MySQL lewat Laragon (klik **Start All**), lalu buat database kosong bernama `asset_db`
-1. `cp .env.example .env` lalu isi `DATABASE_URL` dan `JWT_SECRET`
-2. `npm install`
-3. `npx prisma migrate dev --name init`
-4. `npm run db:seed`
-5. `npm run dev` → http://localhost:3000
+**Fitur utama:** katalog aset, sewa (keranjang, pembayaran, asuransi, serah terima, denda), jual-beli aset, perawatan aset, stock opname, keuangan (kas, pajak, anggaran, audit), karyawan dan penggajian, lembur, reimburse, serta registrasi akun dan lupa password.
 
-Akun demo (password `Password123!`): admin@example.com, staff@example.com, user@example.com
+## Daftar isi
+1. [Yang harus dipasang dulu](#1-yang-harus-dipasang-dulu)
+2. [Instalasi sampai aplikasi berjalan](#2-instalasi-sampai-aplikasi-berjalan)
+3. [Akun untuk login](#3-akun-untuk-login)
+4. [Setiap kali membuka project lagi](#4-setiap-kali-membuka-project-lagi)
+5. [Memperbarui dari versi lama](#5-memperbarui-dari-versi-lama)
+6. [Backup dan restore database](#6-backup-dan-restore-database)
+7. [Jika ada masalah](#7-jika-ada-masalah)
+8. [Fitur dan alur](#8-fitur-dan-alur)
+9. [Pengaturan lain (.env, email, cron, pemeriksaan)](#9-pengaturan-lain)
+10. [Dokumentasi tim & panduan presentasi](#10-dokumentasi-tim--panduan-presentasi)
 
-## Alur
-pending → approve → checkout (aset `borrowed`) → checkin (cek kondisi, denda = hari telat × FINE_PER_DAY, aset `available`).
+---
+
+## 1. Yang harus dipasang dulu
+| Perangkat lunak | Keterangan | Unduh |
+|---|---|---|
+| Laragon (versi Full) | Sudah berisi MySQL dan HeidiSQL. **Tidak perlu** XAMPP atau MySQL terpisah | https://laragon.org/download/ |
+| Node.js 20 LTS atau lebih baru | Sudah termasuk `npm`. Cek: `node -v` | https://nodejs.org/ |
+| Visual Studio Code | Editor dan terminal | https://code.visualstudio.com/ |
+| Google Chrome / Edge | Browser untuk membuka aplikasi | |
+
+Docker **tidak dipakai**. Catatan lengkap perangkat lunak ada di `docs/Catatan-Perangkat-Lunak-AsetKu.pdf`.
+
+## 2. Instalasi sampai aplikasi berjalan
+1. **Salin project** ke laptop (jika `.zip`, ekstrak dulu) atau `git clone`. **Jangan** ikut menyalin folder `node_modules`, `.next`, dan file `.env`.
+2. Buka VS Code, **File > Open Folder**, pilih folder project (yang berisi `package.json`).
+3. Buka Laragon dan klik **Start All** sampai MySQL berjalan.
+4. **Buat database kosong** bernama `asset_db`: klik **Database** di Laragon (HeidiSQL), klik kanan, **Create new > Database**, isi `asset_db`. Bisa juga lewat phpMyAdmin.
+5. Buka terminal VS Code (**Terminal > New Terminal**), lalu salin file env:
+   - PowerShell / CMD: `copy .env.example .env`
+   - Git Bash: `cp .env.example .env`
+6. Buka `.env`, lalu atur:
+   - `DATABASE_URL`: sesuaikan dengan user dan password MySQL Anda.
+     - Laragon bawaan (root **tanpa password**): `mysql://root:@localhost:3306/asset_db`
+     - Root dengan password (contoh `root`): `mysql://root:root@localhost:3306/asset_db`
+   - `JWT_SECRET`: teks acak minimal 32 karakter
+   - `CRON_SECRET`: teks acak apa saja
+7. Pasang dependensi: `npm install`
+8. Buat tabel di database: `npx prisma db push`
+9. Isi data awal (akun, 470 aset, karyawan, dan lainnya): `npm run db:seed` (sekitar 30 detik)
+10. Jalankan: `npm run dev`, lalu buka http://localhost:3000
+
+Folder `uploads/` (bukti pembayaran, foto lembur, nota reimburse) dibuat otomatis. Foto aset bawaan sudah ada di `public/img`.
+
+## 3. Akun untuk login
+### Akun demo (password `Password123!`)
+| Email | Peran | Bisa membuka |
+|---|---|---|
+| `admin@example.com` | Admin | Semua menu |
+| `staff@example.com` | Staf gudang | Dashboard, aset, perawatan, stock opname, pengajuan sewa dan beli |
+| `finance@example.com` | Keuangan | Laporan Keuangan |
+| `user@example.com` | Penyewa / pembeli | Katalog, Sewa Saya, Beli Saya, Dompet |
+
+Penyewa baru juga bisa mendaftar sendiri lewat **Belum punya akun? Daftar** di halaman `/login`.
+
+### Akun administrator tim (password `123456789`)
+`Rizaldi@Asetku.org`, `Zidan@Asetku.org`, `Ketsar@Asetku.org`, `Ibrahim@Asetku.org`, `Handika@Asetku.org`
+
+### Akun karyawan (password awal `123456789`)
+Email = **nama depan + `@asetku.org`**. Akun ini hanya bisa membuka **Input Lembur**, **Reimburse**, **Perawatan Aset**, dan **Profil**. Dibuat otomatis oleh `npm run db:seed` dan saat admin menambah karyawan baru. Karyawan nonaktif tidak bisa login.
+
+| Jabatan | Email login |
+|---|---|
+| SVP | `hendra@`, `ratna@` |
+| Area Coordinator | `andi@`, `dewi@`, `rizky@`, `yuliana@` |
+| Admin | `siti@`, `putri@`, `fajar@`, `maya@` |
+| Facility | `budi@`, `agus@`, `dian@`, `eko@` |
+| Staf Gudang | `joko@`, `rudi@`, `bayu@`, `imam@`, `dedi@`, `taufik@` |
+| Satpam | `ahmad@`, `surya@`, `herman@`, `irwan@`, `zulkifli@`, `bambang@` |
+
+(semua diakhiri `asetku.org`, contoh `budi@asetku.org`)
+
+Password `123456789` hanya untuk demo/lokal. Sebelum dipakai di server yang bisa diakses orang lain, ganti semua password lewat menu Profil.
+
+## 4. Setiap kali membuka project lagi
+1. Start Laragon (**Start All**).
+2. Buka folder project di VS Code, lalu `npm run dev`.
+3. Langkah 7 sampai 9 pada bagian 2 **tidak perlu diulang**.
+
+## 5. Memperbarui dari versi lama
+Jika sudah punya database dan menimpa file project dengan versi baru:
+```
+npm install
+npx prisma db push
+npm run db:seed
+npm run dev
+```
+- `npx prisma db push` menambah tabel dan kolom baru tanpa menghapus data.
+- `npm run db:seed` **aman diulang**: data lama tidak diduplikasi atau ditimpa. Seed juga membuat akun karyawan yang belum ada dan membersihkan kategori lama "Layanan Internet".
+- Jika muncul error `EPERM` saat `npm install` atau `npx prisma generate`, hentikan dulu `npm run dev` (Ctrl+C), lalu ulangi.
+- **Setelah pembaruan tampilan (foto aset asli & logo baru):** `npm run db:seed` wajib dijalankan sekali. Seed mengganti gambar ilustrasi lama (`/img/assets/*.svg`, sudah dihapus) dengan foto di `public/img/foto/`. Foto yang diunggah admin tidak disentuh. Kalau logo lama masih muncul, tekan Ctrl+F5.
+
+## 6. Backup dan restore database
+**Backup lewat terminal:** `npm run db:backup`. Hasilnya di folder `backups/` (misalnya `asetku-202611061530.sql`); 14 file terbaru disimpan.
+- Butuh `mysqldump`. Jika muncul "Backup gagal. Pastikan mysqldump terpasang", tambahkan MySQL Laragon ke PATH: Laragon, **Menu > Tools > Path > Add Laragon to Path**, lalu buka ulang VS Code.
+
+**Backup tanpa terminal:** Laragon, **Database** (HeidiSQL), klik kanan `asset_db`, **Export database as SQL**.
+
+**Restore:** HeidiSQL, buka `asset_db`, **File > Run SQL file**, pilih file backup. Atau `mysql -u root asset_db < backups\namafile.sql`. Restore **menimpa** data yang ada.
+
+## 7. Jika ada masalah
+| Masalah | Penyebab dan solusi |
+|---|---|
+| `Can't reach database server` | MySQL Laragon belum jalan, atau `DATABASE_URL` di `.env` salah |
+| `Authentication failed ... credentials for root are not valid` | Password root di `DATABASE_URL` tidak cocok. Coba `root:@` (tanpa password) atau `root:root` |
+| `Unknown database 'asset_db'` | Database belum dibuat (langkah 4) |
+| `Environment variable not found: DATABASE_URL` | File `.env` belum ada (langkah 5), atau seed dijalankan dengan `npx tsx prisma/seed.ts`. Gunakan `npm run db:seed` |
+| Port 3000 sudah dipakai | `npm run dev -- -p 3001`, lalu buka http://localhost:3001 |
+| Error `prisma` atau `@prisma/client` | `npx prisma generate` |
+| Tabel atau kolom tidak ditemukan | `npx prisma db push` |
+| Login karyawan gagal | Pastikan `npm run db:seed` sudah dijalankan; email memakai nama depan, misalnya `agus@asetku.org` |
+| Ingin mengulang data dari awal | Hapus database `asset_db`, buat lagi yang kosong, lalu ulangi langkah 8 dan 9 |
+| Perubahan tidak tampil | Hentikan `npm run dev`, jalankan lagi, lalu refresh browser (Ctrl+F5) |
+| Gambar aset tidak muncul (ikon rusak) | Database masih menunjuk ilustrasi lama. Jalankan `npm run db:seed` sekali |
+
+## 8. Fitur dan alur
+### Sewa aset
+Penyewa memilih aset di **Katalog**, memasukkan ke **keranjang sewa**, mengisi tanggal dan keperluan, lalu membayar di **Pembayaran** (asuransi opsional, saldo dompet + PIN, transfer bank, QRIS/e-wallet, atau tunai). Bukti transfer wajib diunggah untuk pembayaran non-tunai.
+Alur status: pending, approve, checkout (aset `borrowed`), checkin (cek kondisi, denda = hari telat x `FINE_PER_DAY`, aset `available`). Hari telat dihitung mulai lewat tengah malam WIB tanggal kembali, jadi pengembalian di hari jatuh tempo tidak didenda. Admin dan staf mengelolanya di **Pengajuan & Serah Terima**.
+
+### Jual-beli aset
+- Admin/staf mengisi **Harga jual** di Kelola Aset. Jika **Tarif sewa** kosong/0 dan ada harga jual, aset **hanya dijual**.
+- Penyewa menambah aset ke **keranjang beli** lalu **Ajukan pembelian**. Alurnya: pengajuan, **Pembayaran** (`/buy-checkout`), persetujuan admin, verifikasi bukti, **serah terima** (Struk / Berita Acara).
+- Menu penyewa: **Beli Saya**. Menu admin/staf: **Pesanan Pembelian**.
+- Stok ditahan sejak diajukan (tampil **Stok habis** di Kelola Aset) dan kembali tersedia jika pesanan ditolak, dibatalkan, atau tidak dibayar sampai batas waktu.
+- Menolak pesanan yang sudah dibayar: **Tolak pesanan & refund ke dompet**.
+- Pembayaran tercatat di keuangan sebagai "Penjualan aset", "Premi asuransi", dan "PPN keluaran 11%".
+
+### Perawatan aset
+Menu **Perawatan Aset** (admin, staf, dan tim facility/karyawan) menampilkan aset berkondisi Rusak atau Perlu perawatan. Klik **Perbaiki**, lalu konfirmasi. Biaya otomatis tercatat di keuangan.
+
+### Lembur karyawan
+- Karyawan mengisi tanggal, jam, jenis hari, kegiatan, dan foto bukti di **Input Lembur**. Satu pengajuan per tanggal kerja (gabungkan jamnya), supaya pengali lembur dihitung per hari sesuai aturan.
+- Admin menyetujui di **Lembur Karyawan**. Upah per jam = (gaji pokok + tunjangan) / 173; hari kerja jam pertama 1,5x lalu 2x; hari libur 2x (jam 1 sampai 8), 3x (jam ke-9), 4x (jam ke-10 dan seterusnya). Rumus di `src/lib/overtime.ts`.
+- Lembur yang disetujui masuk ke slip gaji periode terkait, atau periode berikutnya jika slip sudah dibayar.
+
+### Reimburse karyawan
+Karyawan memilih jenis biaya, mengisi keperluan, dan mengunggah foto nota. Admin membayar di **Reimburse Karyawan**; pembayaran tercatat sebagai kas keluar kategori "Reimburse karyawan".
+
+### Keuangan
+Menu **Laporan Keuangan** (admin dan keuangan): arus kas, analitik dan peringatan, pajak (PPN), neraca dan penyusutan, anggaran, rekonsiliasi, tutup buku, dan **Jejak Audit**. Ekspor ke Excel dan cetak PDF.
+
+### Registrasi dan lupa password
+- **Daftar:** di `/login` klik **Belum punya akun? Daftar**, isi nama, email, password (min. 8 karakter huruf dan angka), dan WhatsApp (opsional). Akun dibuat dengan peran penyewa.
+- **Lupa password** di `/forgot`:
+  - Tanpa SMTP (lokal): tautan reset dicetak di terminal tempat `npm run dev` berjalan, misalnya `[DEV] Tautan reset password untuk user@example.com: http://localhost:3000/reset?token=...`
+  - Dengan SMTP: email reset berisi tombol "Atur Ulang Password" (berlaku 1 jam). Lihat pengaturan SMTP di bagian 9.
+
+## 9. Pengaturan lain
+### Isi `.env`
+| Variabel | Fungsi |
+|---|---|
+| `DATABASE_URL`, `JWT_SECRET`, `CRON_SECRET` | Wajib diisi (langkah 6 bagian 2) |
+| `FINE_PER_DAY` | Denda keterlambatan per hari (Rp) |
+| `PAY_DEADLINE_HOURS`, `NEXT_PUBLIC_PAY_DEADLINE_HOURS` | Batas jam pembayaran sebelum pesanan non-tunai dibatalkan otomatis |
+| `PAYMENT_MODE`, `NEXT_PUBLIC_ONLINE_PAYMENT`, `MIDTRANS_*` | Pembayaran online (nonaktif secara bawaan) |
+| `SMTP_*`, `MAIL_FROM`, `FONNTE_TOKEN` | Notifikasi email dan WhatsApp (opsional) |
+| `UPLOAD_DIR` | Folder unggahan (bawaan `uploads`) |
+| `APPROVAL_LIMIT` | Pengeluaran manual peran Keuangan di atas batas ini menunggu persetujuan admin |
+| `BACKUP_KEEP` | Jumlah file backup yang disimpan |
+
+### Email sungguhan (opsional, contoh Gmail)
+Buat **App Password** di akun Google (Security > 2-Step Verification > App Passwords), lalu isi `.env`:
+```env
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="alamat-email-pengirim@gmail.com"
+SMTP_PASS="sandi-aplikasi-16-karakter"
+MAIL_FROM="AsetKu <alamat-email-pengirim@gmail.com>"
+```
+Restart `npm run dev` setiap kali mengubah `.env`. File `.env` sudah ada di `.gitignore`, jadi tidak ikut ter-upload ke GitHub.
+
+### Jadwal otomatis (cron)
+Panggil dengan header `Authorization: Bearer <CRON_SECRET>`:
+- Harian: `GET /api/cron/reminders` (pengingat jatuh tempo, pembatalan otomatis pesanan belum dibayar) dan `GET /api/cron/finance` (peringatan anomali, pengingat PPN, rekonsiliasi Midtrans)
+- Tanggal 1 tiap bulan: `GET /api/cron/monthly-report` (laporan bulan lalu; `?period=YYYY-MM` untuk bulan tertentu)
+
+### Pemeriksaan sebelum dipakai atau deploy
+- `npm run verify`: cek cepat impor/ekspor, nama model Prisma, dan handler API
+- `npm run typecheck`: pemeriksaan tipe TypeScript penuh
+- `npm run check`: verify, typecheck, dan build
+- `npm run build` lalu `npm start`: menjalankan versi produksi
+- Dokumentasi: folder `docs/` (ERD, use case dan alur, skenario uji dan UAT, proposal)
+
+
+## 10. Dokumentasi tim & panduan presentasi
+| File | Isi |
+|---|---|
+| `docs/panduan/01-Probis-dan-Alur-AsetKu.pdf` | Proses bisnis, aktor, alur sewa/jual/bayar, keuangan otomatis, HR, kamus status |
+| `docs/panduan/02-Arsitektur-dan-Teknis-AsetKu.pdf` | Tech stack, arsitektur, database, keamanan, integritas data, cara install, pengujian |
+| `docs/panduan/03-Panduan-Presentasi-dan-Demo-UTS.pdf` | Checklist soal UTS, kerangka slide, naskah video, bahan pengujian, kendala, Q&A |
+| `docs/presentasi/UTS_PPPTIK_KEL07_IF701_ASETKU.pptx` / `.pdf` | Slide UTS 8 halaman (bisa diedit, ada catatan pembicara per slide). Tempel link YouTube di slide 8 sebelum dikumpulkan |
+| `docs/ERD.md`, `docs/USE-CASE-DAN-ALUR.md`, `docs/UJI-ALUR-DAN-UAT.md` | ERD, use case, skenario uji |
+| `docs/catatan/penyesuaian-dari-dosen.txt` | Catatan revisi dari dosen dan ide fitur (dulu `penyesuaian.txt` di root) |
+
+PDF dibuat dari `docs/panduan/src/*.html`. Setelah mengedit, jalankan `node docs/panduan/build-pdf.mjs` (butuh Chrome atau Edge).
+
+### Tampilan & aset gambar
+| Lokasi | Isi |
+|---|---|
+| `public/img/foto/` | 47 foto asli, satu per jenis aset (CC0 / public domain, sumber di `SUMBER.md`). Aset baru tanpa foto otomatis memakai foto jenisnya (`src/lib/asset-photo.ts`) |
+| `public/brand/` | Logo AsetKu: `asetku-mark.svg` (ikon), `asetku-logo.png`, `asetku-logo-white.png` (untuk latar gelap/slide) |
+| `src/app/dialog.tsx` | Pop-up seragam: `confirmDialog`, `promptDialog`, `alertDialog`, `toast`. **Jangan pakai `confirm()`/`alert()`/`prompt()` bawaan browser** |
+| `src/app/nav.tsx`, `Sidebar.tsx` | Navigasi semua role. Sidebar admin/staf/keuangan bisa digeser lebarnya atau diciutkan (tombol di samping logo); di HP jadi laci. Penyewa & karyawan punya menu bawah di HP |
+
+Folder `.claude/skills/asetku/` berisi buku pegangan untuk Claude Code (arsitektur, alur, konvensi, jebakan). Anggota tim yang memakai Claude Code otomatis mendapat konteks proyek ini.
 
 ---
 Dibuat oleh **Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, Handika Nur Ichsan**. Hak cipta (c) 2026 Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, Handika Nur Ichsan.
-
-## Jadwal otomatis (cron) — panggil dengan header `Authorization: Bearer <CRON_SECRET>`
-- Harian: `GET /api/cron/reminders` (pengingat jatuh tempo sewa) dan `GET /api/cron/finance` (peringatan anomali, pengingat PPN, rekonsiliasi Midtrans)
-- Tanggal 1 tiap bulan: `GET /api/cron/monthly-report` (laporan bulan lalu ke admin & keuangan; `?period=YYYY-MM` untuk bulan tertentu)
-- Akun Keuangan demo: finance@example.com / Password123!
-
-## Pemeriksaan sebelum dipakai / deploy
-- `npm run verify` : cek cepat impor/ekspor, nama model Prisma, handler API (tanpa dependensi)
-- `npm run typecheck` : pemeriksaan tipe TypeScript penuh
-- `npm run check` : verify + typecheck + build
-- `npm run db:backup` : backup database MySQL ke folder `backups/` (butuh `mysqldump`)
-- Dokumentasi skripsi: folder `docs/` (ERD, use case & alur, skenario uji + UAT)
-- Jadwal otomatis (cron, header `Authorization: Bearer <CRON_SECRET>`): `/api/cron/reminders` (harian, termasuk pembatalan otomatis pesanan belum dibayar), `/api/cron/finance` (harian), `/api/cron/monthly-report` (tanggal 1)
-
-## Membuka & memakai project di laptop lain (Windows + Laragon + VS Code)
-### Yang harus dipasang dulu
-- [Laragon](https://laragon.org/download/) (sudah berisi MySQL)
-- [Node.js](https://nodejs.org/) versi 20 atau lebih baru (cek: `node -v`)
-- [VS Code](https://code.visualstudio.com/)
-
-### Langkah
-1. Salin folder project ke laptop (jika berbentuk `.zip`, ekstrak dulu). **Jangan** ikut menyalin folder `node_modules` dan `.next`.
-2. Buka VS Code → **File → Open Folder** → pilih folder project (yang berisi `package.json`).
-3. Buka Laragon, klik **Start All** sampai MySQL berjalan.
-4. Buat database kosong bernama `asset_db`: klik **Database** di Laragon (membuka HeidiSQL) → klik kanan → **Create new → Database** → isi nama `asset_db`. Bisa juga lewat phpMyAdmin.
-5. Di VS Code buka terminal (**Terminal → New Terminal**), lalu salin file env:
-   - PowerShell / CMD: `copy .env.example .env`
-   - Git Bash: `cp .env.example .env`
-6. Buka file `.env`, lalu atur:
-   - `DATABASE_URL` sesuai MySQL Laragon. Bawaan Laragon: user `root` **tanpa password**, jadi isinya `mysql://root:@localhost:3306/asset_db`. Jika root Anda memakai password: `mysql://root:PASSWORD@localhost:3306/asset_db`
-   - `JWT_SECRET` dengan teks acak minimal 32 karakter
-   - `CRON_SECRET` dengan teks acak apa saja
-7. Pasang dependensi: `npm install`
-8. Buat tabel di database: `npx prisma migrate dev --name init`
-9. Isi data awal (akun demo, aset, dll): `npm run db:seed`
-10. Jalankan project: `npm run dev`, lalu buka http://localhost:3000 di browser.
-
-### Login demo
-Password semua akun: `Password123!`
-- `admin@example.com`
-- `staff@example.com`
-- `user@example.com`
-- `finance@example.com`
-
-Akun administrator tim (password `123456789`; dibuat oleh `npm run db:seed`, boleh dijalankan ulang di database yang sudah terisi):
-- `Rizaldi@Asetku.org`
-- `Zidan@Asetku.org`
-- `Ketsar@Asetku.org`
-- `Ibrahim@Asetku.org`
-- `Handika@Asetku.org`
-
-### Setiap kali membuka project lagi
-1. Start Laragon (**Start All**).
-2. Buka folder project di VS Code, lalu jalankan `npm run dev`.
-3. Langkah 7–9 tidak perlu diulang.
-
-### Jika ada masalah
-- `Can't reach database server` → MySQL Laragon belum jalan, atau `DATABASE_URL` di `.env` salah (user, password, port, nama database).
-- `Unknown database 'asset_db'` → database belum dibuat (langkah 4).
-- Port 3000 sudah dipakai → `npm run dev -- -p 3001`, lalu buka http://localhost:3001
-- Error `prisma` / `@prisma/client` → jalankan `npx prisma generate`
-- Ingin mengulang data dari awal → hapus database `asset_db`, buat lagi yang kosong, lalu ulangi langkah 8–9.
-
-## Jual-beli aset
-- Admin/staf mengisi **Harga jual** di Kelola Aset. Jika **Tarif sewa** kosong/0 dan ada harga jual, aset otomatis **hanya dijual** (tidak bisa disewa).
-- Di katalog, penyewa menambah aset ke **keranjang beli** (terpisah dari keranjang sewa, tanpa tanggal dan durasi), lalu **Ajukan pembelian**.
-- Alur sama seperti sewa: pengajuan → **Pembayaran** (`/buy-checkout`: asuransi opsional, saldo dompet + PIN, transfer bank, QRIS/e-wallet, atau tunai) → persetujuan admin → verifikasi bukti → **serah terima** (Struk / Berita Acara).
-- Menu penyewa: **Beli Saya**. Menu admin/staf: **Pesanan Pembelian** (setujui, tolak, cek bukti, serahkan).
-- Begitu diajukan, stok aset ditahan: hilang dari katalog dan **Stok habis** (merah) di Kelola Aset. Jika pesanan ditolak, dibatalkan, atau tidak dibayar (non-tunai, lewat batas waktu), stok kembali tersedia.
-- Pembayaran masuk keuangan sebagai "Penjualan aset", "Premi asuransi", dan "PPN keluaran 11%".
-- Setelah memperbarui project dari versi lama, jalankan `npx prisma db push` lalu `npm run db:seed` (seed juga membersihkan kategori "Layanan Internet" dari database lama).
-
-## Akun karyawan, lembur, reimburse, dan perawatan aset
-- Setiap karyawan punya akun login: **email = nama depan + `@asetku.org`**, **password awal `123456789`** (contoh `agus@asetku.org`). Dibuat otomatis oleh `npm run db:seed` dan saat admin menambah karyawan baru. Karyawan nonaktif tidak bisa login.
-- Akun karyawan/facility dapat mengakses menu **Input Lembur**, **Reimburse**, **Perawatan Aset**, dan **Profil**.
-- **Perawatan Aset:** tim facility/karyawan dapat memantau aset yang rusak atau terjadwal servis, melakukan penjadwalan, dan mencatat perbaikan aset langsung dari antarmuka mereka.
-- **Lembur:** karyawan mengisi tanggal, jam, kegiatan, dan foto bukti. Admin menyetujui di menu **Lembur Karyawan**; nominal dihitung otomatis (upah per jam = (gaji pokok + tunjangan) / 173; hari kerja jam pertama 1,5x lalu 2x; hari libur 2x, 3x, 4x) dan langsung masuk kolom lembur di slip gaji periode terkait. Jika slip bulan itu sudah dibayar, otomatis masuk ke slip periode berikutnya.
-- **Reimburse:** karyawan memilih jenis biaya (BBM, makan, parkir/tol, perjalanan dinas, ATK, pulsa/internet, dan lain-lain), mengisi keperluan, dan mengunggah foto nota. Admin membayar di menu **Reimburse Karyawan**; pembayaran langsung tercatat sebagai kas keluar kategori "Reimburse karyawan" di Laporan Keuangan.
-- Setelah memperbarui dari versi lama: `npx prisma db push`, lalu `npm run db:seed`.
-
-## Autentikasi: Registrasi Akun & Lupa Password
-
-### 1. Registrasi Akun Penyewa Baru
-- Di halaman `/login`, klik tombol **"Belum punya akun? Daftar"**.
-- Masukkan Nama Lengkap, Email, Password (min. 8 karakter kombinasi huruf & angka), serta Nomor WhatsApp (opsional).
-- Akun tersimpan dengan role `user` dan dapat langsung digunakan untuk menyewa atau membeli aset.
-
-### 2. Fitur Lupa Password & Reset Password
-Sistem mendukung 2 cara pengujian yang fleksibel:
-
-#### A. Mode Otomatis / Local Development (Zero-Config, Tanpa Setup Email)
-- Sangat praktis untuk anggota tim atau pengujian di laptop lokal tanpa perlu akun email/internet khusus.
-- Jika variabel SMTP di `.env` dibiarkan kosong, sistem **tidak akan error**.
-- Saat pengguna mengajukan lupa password di `/forgot`, tautan reset password **otomatis dicetak langsung di Terminal/Console tempat `npm run dev` berjalan**:
-  ```text
-  [DEV] Tautan reset password untuk user@example.com: http://localhost:3000/reset?token=...
-  ```
-- Salin atau klik tautan tersebut di browser untuk membuat password baru.
-
-#### B. Mode Pengiriman Email Sungguhan (SMTP Provider)
-- Jika ingin email instruksi reset password benar-benar mendarat di Inbox Gmail pengguna:
-  1. Buat **App Password (Sandi Aplikasi)** 16 digit pada akun Google pengirim (Google Account → Security → 2-Step Verification → App Passwords).
-  2. Buka file `.env` di komputer lokal, lalu isi konfigurasi SMTP berikut:
-     ```env
-     SMTP_HOST="smtp.gmail.com"
-     SMTP_PORT="587"
-     SMTP_USER="alamat-email-pengirim@gmail.com"
-     SMTP_PASS="sandi-aplikasi-16-karakter"
-     MAIL_FROM="AsetKu Corporate <alamat-email-pengirim@gmail.com>"
-     ```
-  3. **PENTING:** Restart server Next.js di terminal (`Ctrl + C` lalu `npm run dev`) setiap kali mengubah file `.env`.
-  4. Pengguna akan menerima email resmi berformat HTML profesional lengkap dengan panduan langkah demi langkah dan tombol "Atur Ulang Password" (berlaku 1 jam).
-  > **Catatan Keamanan:** File `.env` sudah masuk ke `.gitignore` sehingga kredensial pribadi tidak akan pernah ter-upload ke repositori publik GitHub.
-
-| Karyawan | Email login |
-|---|---|
-| Hendra Wijaya | `hendra@asetku.org` |
-| Ratna Kusuma | `ratna@asetku.org` |
-| Andi Pratama | `andi@asetku.org` |
-| Dewi Lestari | `dewi@asetku.org` |
-| Rizky Fadillah | `rizky@asetku.org` |
-| Yuliana Sari | `yuliana@asetku.org` |
-| Siti Rahma | `siti@asetku.org` |
-| Putri Ayu | `putri@asetku.org` |
-| Fajar Nugroho | `fajar@asetku.org` |
-| Maya Anggraini | `maya@asetku.org` |
-| Budi Santoso | `budi@asetku.org` |
-| Agus Setiawan | `agus@asetku.org` |
-| Dian Permata | `dian@asetku.org` |
-| Eko Prasetyo | `eko@asetku.org` |
-| Joko Susilo | `joko@asetku.org` |
-| Rudi Hartono | `rudi@asetku.org` |
-| Bayu Saputra | `bayu@asetku.org` |
-| Imam Syafei | `imam@asetku.org` |
-| Dedi Kurniawan | `dedi@asetku.org` |
-| Taufik Hidayat | `taufik@asetku.org` |
-| Ahmad Fauzi | `ahmad@asetku.org` |
-| Surya Darma | `surya@asetku.org` |
-| Herman Syah | `herman@asetku.org` |
-| Irwan Maulana | `irwan@asetku.org` |
-| Zulkifli | `zulkifli@asetku.org` |
-| Bambang Irawan | `bambang@asetku.org` |

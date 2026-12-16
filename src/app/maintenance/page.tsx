@@ -1,4 +1,5 @@
 "use client";
+import { promptDialog } from "../dialog";
 import { useEffect, useState } from "react";
 import { api, Badge, Empty, Field, Modal, PayFields, rp, tgl } from "../ui";
 export default function Maintenance() {
@@ -8,7 +9,7 @@ export default function Maintenance() {
   useEffect(() => { load(); loadBroken(); api("/api/assets").then(setAssets); }, []);
   const run = (p: Promise<unknown>) => p.then(() => { setErr(""); setOpen(false); load(); loadBroken(); api("/api/assets").then(setAssets); }).catch((x) => setErr(x.message));
   const add = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); run(api("/api/maintenance", "POST", Object.fromEntries(new FormData(e.currentTarget)))); };
-  const done = (id: number) => { const cost = prompt("Biaya perawatan (Rp, boleh kosong)?", "0"); if (cost !== null) run(api("/api/maintenance", "PATCH", { id, status: "completed", cost })); };
+  const done = async (id: number) => { const cost = await promptDialog({ title: "Selesaikan perawatan?", message: "Kondisi aset kembali Baik (jika tidak ada perawatan lain yang masih berjalan). Biaya dicatat sebagai pengeluaran.", tone: "success", confirmText: "Tandai selesai", input: { label: "Biaya perawatan", money: true, defaultValue: "0" } }); if (cost !== null) run(api("/api/maintenance", "PATCH", { id, status: "completed", cost })); };
   const repair = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); const f: any = Object.fromEntries(new FormData(e.currentTarget)); run(api("/api/maintenance/repair", "POST", { ...f, done: fixDone, assetIds: fix!.map((a) => a.id) }).then(() => setFix(null))); };
   const count = (s: string) => rows.filter((r) => r.status === s).length;
   return (
@@ -23,13 +24,13 @@ export default function Maintenance() {
           {broken.length > 1 && <button className="btn" onClick={() => { setFixDone(false); setFix(broken.slice(0, 50)); }}>Perbaiki semua ({Math.min(broken.length, 50)})</button>}
         </div>
         {broken.length === 0 ? <Empty text="Semua aset dalam kondisi baik atau sedang dalam perawatan." /> :
-        <div className="max-h-96 overflow-auto"><table className="w-full text-sm"><thead className="sticky top-0 border-b border-slate-200 bg-white"><tr>{["Kode", "Aset", "Kategori", "Lokasi", "Kondisi", "Sejak", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
+        <div className="max-h-96 overflow-auto"><table className="cards-sm w-full text-sm"><thead className="sticky top-0 border-b border-slate-200 bg-white"><tr>{["Kode", "Aset", "Kategori", "Lokasi", "Kondisi", "Sejak", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{broken.map((a) => <tr key={a.id} className="transition hover:bg-slate-50/70"><td className="td whitespace-nowrap font-mono text-xs text-slate-500">{a.assetCode}</td><td className="td font-semibold text-ink">{a.name}</td><td className="td">{a.category.name}</td><td className="td">{a.location ?? "-"}</td><td className="td whitespace-nowrap"><Badge v={a.condition} /></td><td className="td whitespace-nowrap text-slate-500">{tgl(a.updatedAt)}</td>
             <td className="td text-right"><button className="btn !px-3 !py-1.5 !text-[13px]" onClick={() => { setFixDone(false); setFix([a]); }}>Perbaiki</button></td></tr>)}</tbody></table></div>}
       </div>
       <h2 className="pt-2 text-lg font-bold text-ink">Riwayat & jadwal perawatan</h2>
       <div className="card overflow-x-auto p-0">{rows.length === 0 ? <Empty text="Belum ada perawatan. Jadwalkan saat aset perlu diservis." /> :
-        <table className="w-full text-sm"><thead className="border-b bg-paper"><tr>{["Aset", "Tanggal", "Pekerjaan", "Vendor", "Biaya", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+        <table className="cards-sm w-full text-sm"><thead className="border-b bg-paper"><tr>{["Aset", "Tanggal", "Pekerjaan", "Vendor", "Biaya", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{rows.map((r) => <tr key={r.id}><td className="td font-semibold">{r.asset.name}</td><td className="td whitespace-nowrap">{tgl(r.maintenanceDate)}</td><td className="td">{r.description}</td><td className="td">{r.vendor ?? "-"}</td><td className="td">{r.cost ? rp(r.cost) : "-"}</td><td className="td"><Badge v={r.status} /></td>
             <td className="td space-x-1 whitespace-nowrap">{r.status === "scheduled" && <button className="btn-ghost" onClick={() => run(api("/api/maintenance", "PATCH", { id: r.id, status: "in_progress" }))}>Mulai</button>}{r.status !== "completed" && <button className="btn" onClick={() => done(r.id)}>Selesai</button>}</td></tr>)}</tbody></table>}</div>
       {fix && <Modal title="Konfirmasi perbaikan" onClose={() => setFix(null)}>
@@ -38,14 +39,14 @@ export default function Maintenance() {
           <ul className="max-h-40 overflow-auto rounded-lg border bg-paper p-3 text-sm">{fix.map((a) => <li key={a.id}>• {a.name} <span className="text-xs text-slate-500">({a.assetCode})</span></li>)}</ul>
           {err && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
           <Field l="Catatan perbaikan"><textarea name="description" rows={2} className="inp" defaultValue="Perbaikan kerusakan" required /></Field>
-          <div className="grid grid-cols-2 gap-3"><Field l="Vendor / teknisi (opsional)"><input name="vendor" className="inp" /></Field><Field l="Biaya per aset (Rp, opsional)"><input name="cost" type="number" min="0" className="inp" /></Field></div>
+          <div className="grid grid-cols-2 gap-3"><Field l="Vendor / teknisi (opsional)"><input name="vendor" className="inp" /></Field><Field l={fix.length > 1 ? `Biaya per aset (Rp, opsional) — dicatat ${fix.length}×` : "Biaya per aset (Rp, opsional)"}><input name="cost" type="number" min="0" className="inp" /></Field></div>
           <PayFields label="Dibayar dengan" />
           <label className="flex items-start gap-2 rounded-lg border p-3 text-sm"><input type="checkbox" className="mt-0.5" checked={fixDone} onChange={(e) => setFixDone(e.target.checked)} /><span><b>Sudah selesai diperbaiki</b><span className="block text-xs text-slate-500">{fixDone ? "Aset langsung ditandai kondisi Baik." : "Aset masuk perawatan (Dikerjakan). Kondisi jadi Baik setelah Anda menekan Selesai."}</span></span></label>
           <button className="btn w-full">Ya, perbaiki {fix.length} aset</button>
         </form></Modal>}
       {open && <Modal title="Jadwalkan perawatan" onClose={() => setOpen(false)}>
         <form onSubmit={add} className="space-y-3">
-          <Field l="Aset"><select name="assetId" className="inp" required>{assets.filter((a) => a.status !== "borrowed").map((a) => <option key={a.id} value={a.id}>{a.assetCode} – {a.name}</option>)}</select></Field>
+          <Field l="Aset"><select name="assetId" className="inp" required>{assets.filter((a) => !["borrowed", "sold", "disposed"].includes(a.status)).map((a) => <option key={a.id} value={a.id}>{a.assetCode} – {a.name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-3"><Field l="Tanggal"><input name="maintenanceDate" type="date" className="inp" required /></Field><Field l="Perkiraan biaya (Rp)"><input name="cost" type="number" min="0" className="inp" /></Field></div>
           <PayFields label="Dibayar dengan" />
           <Field l="Vendor / teknisi"><input name="vendor" className="inp" /></Field>

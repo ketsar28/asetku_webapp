@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { route, need } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { monthStart } from "@/lib/finance";
 const okP = (p: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p);
 export const GET = route(["admin", "finance"], async (_s, req: Request) => {
   const period = new URL(req.url).searchParams.get("period") ?? ""; need(okP(period), "Periode tidak valid");
-  const from = new Date(Number(period.slice(0, 4)), Number(period.slice(5)) - 1, 1), to = new Date(from.getFullYear(), from.getMonth() + 1, 1);
+  const from = monthStart(period), to = monthStart(period, 1);
   const [bud, act] = await Promise.all([prisma.budget.findMany({ where: { period } }), prisma.transaction.groupBy({ by: ["category"], where: { type: "expense", voidedAt: null, approval: "approved", source: { not: "tax_vat" }, txDate: { gte: from, lt: to } }, _sum: { amount: true } })]);
   const m = new Map<string, { category: string; budget: number; actual: number }>();
   for (const b of bud) m.set(b.category, { category: b.category, budget: Number(b.amount), actual: 0 });

@@ -12,12 +12,12 @@ export default function Dashboard() {
   if (!d) return <p className="text-slate-500">Memuat…</p>;
   const util = d.total ? Math.round((d.borrowed / d.total) * 100) : 0;
   const max = Math.max(1, ...d.categories.map((c: any) => c.value));
-  const k = [["Total aset", d.total, "bg-ink text-white", "text-white/70"], ["Sedang dipinjam", d.borrowed, "bg-white", "text-slate-500"], ["Menunggu persetujuan", d.pending, "bg-white", "text-slate-500"], ["Aset rusak", d.damaged, "bg-white", "text-slate-500"], ["Dalam perawatan", d.inMaint, "bg-white", "text-slate-500"]];
+  const k = [["Total aset", d.total, "bg-ink text-white", "text-white/70"], ["Sedang dipinjam", d.borrowed, "bg-white", "text-slate-500"], ["Menunggu persetujuan", d.pending + (d.pendingPurchases ?? 0), "bg-white", "text-slate-500"], ["Aset rusak", d.damaged, "bg-white", "text-slate-500"], ["Aset dalam perawatan", d.inMaint, "bg-white", "text-slate-500"]];
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold">Halo, {me.name?.split(" ")[0]}</h1><p className="text-sm text-slate-500">{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p></div>
-        <div className="flex gap-2"><Link href="/assets" className="btn-ghost">Tambah aset</Link><Link href="/loans" className="btn">Proses pengajuan {d.pending > 0 && `(${d.pending})`}</Link></div>
+        <div className="flex gap-2"><Link href="/assets" className="btn-ghost">Tambah aset</Link>{d.pendingPurchases > 0 && <Link href="/purchases" className="btn-ghost">Pesanan pembelian ({d.pendingPurchases})</Link>}<Link href="/loans" className="btn">Proses pengajuan {d.pending > 0 && `(${d.pending})`}</Link></div>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {k.map(([l, v, bg, sub]) => <div key={l as string} className={`rounded-xl border border-slate-200 p-4 ${bg}`}><p className={`text-sm ${sub}`}>{l}</p><p className="mt-1 text-3xl font-extrabold">{v}</p></div>)}
@@ -40,7 +40,7 @@ export default function Dashboard() {
           {d.overdue.length === 0 ? <Empty text="Tidak ada keterlambatan. Bagus!" /> :
           <ul className="divide-y">{d.overdue.map((r: any) => <li key={r.id} className="flex items-center justify-between py-2.5 text-sm"><div><p className="font-semibold">{r.asset.name}</p><p className="text-xs text-slate-500">{r.user.name} • seharusnya {tgl(r.expectedReturnDate)}</p></div><Badge v="overdue" /></li>)}</ul>}</div>
         <div className="card"><p className="mb-3 font-bold">Aset per kategori</p>
-          <div className="space-y-3">{d.categories.map((c: any) => <div key={c.name}><div className="mb-1 flex justify-between text-sm"><span>{c.name}</span><b>{c.value}</b></div><div className="h-2 rounded-full bg-paper"><div className="h-2 rounded-full bg-[#00BF63]" style={{ width: `${(c.value / max) * 100}%` }} /></div></div>)}</div></div>
+          <div className="space-y-3">{d.categories.map((c: any) => <div key={c.name}><div className="mb-1 flex justify-between text-sm"><span>{c.name}</span><b>{c.value}</b></div><div className="h-2 rounded-full bg-paper"><div className="h-2 rounded-full bg-leaf" style={{ width: `${(c.value / max) * 100}%` }} /></div></div>)}</div></div>
         <div className="card"><p className="mb-3 font-bold">Aktivitas terbaru</p>
           {d.logs.length === 0 ? <Empty text="Belum ada aktivitas." /> :
           <ol className="space-y-3 border-l-2 border-moss/30 pl-4">{d.logs.map((l: any) => <li key={l.id}><p className="text-sm"><b>{l.asset.name}</b>: {l.description}</p><p className="text-xs text-slate-500">{new Date(l.timestamp).toLocaleString("id-ID")} oleh {l.user.name}</p></li>)}</ol>}</div>

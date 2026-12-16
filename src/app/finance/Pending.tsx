@@ -1,4 +1,5 @@
 "use client";
+import { promptDialog } from "../dialog";
 import { useEffect, useState } from "react";
 import { api, rp, tglWaktu } from "../ui";
 /** Pengeluaran besar yang dicatat peran Keuangan menunggu persetujuan admin. */
@@ -6,7 +7,7 @@ export default function Pending() {
   const [rows, setRows] = useState<any[]>([]); const [admin, setAdmin] = useState(false); const [err, setErr] = useState("");
   const load = () => api("/api/finance/pending").then(setRows).catch(() => {});
   useEffect(() => { load(); api("/api/me").then((m) => setAdmin(m.role === "admin")); }, []);
-  const act = (id: number, approve: boolean) => { const note = approve ? "" : prompt("Alasan menolak:") ?? ""; if (!approve && !note.trim()) return; api("/api/finance", "PATCH", { id, approve, note }).then(load).catch((x) => setErr(x.message)); };
+  const act = async (id: number, approve: boolean) => { const note = approve ? "" : (await promptDialog({ title: "Tolak transaksi ini?", tone: "danger", confirmText: "Tolak", input: { label: "Alasan menolak", required: true, multiline: true } })) ?? ""; if (!approve && !note.trim()) return; api("/api/finance", "PATCH", { id, approve, note }).then(load).catch((x) => setErr(x.message)); };
   if (!rows.length) return null;
   return (
     <div className="card border-amber-300 bg-amber-50/60"><p className="mb-2 font-bold text-amber-800">Pengeluaran menunggu persetujuan admin ({rows.length})</p>

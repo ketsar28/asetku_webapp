@@ -1,9 +1,12 @@
 import { prisma } from "./prisma";
+/** Transport SMTP (nodemailer di-load saat dibutuhkan saja). */
+async function transport() {
+  const nm = (await import("nodemailer")).default; const port = Number(process.env.SMTP_PORT ?? 587);
+  return nm.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined });
+}
 export async function sendEmail(to: string, subject: string, text: string, html?: string) {
   if (!process.env.SMTP_HOST) return;
-  const nm = (await import("nodemailer")).default; const port = Number(process.env.SMTP_PORT ?? 587);
-  await nm.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined })
-    .sendMail({ from: process.env.MAIL_FROM ?? process.env.SMTP_USER, to, subject: `[AsetKu] ${subject}`, text, html: html || undefined });
+  await (await transport()).sendMail({ from: process.env.MAIL_FROM ?? process.env.SMTP_USER, to, subject: `[AsetKu] ${subject}`, text, html: html || undefined });
 }
 export async function sendWA(phone: string, message: string) {
   const token = process.env.FONNTE_TOKEN; if (!token) return;
@@ -24,7 +27,5 @@ export async function notifyRoles(roles: ("admin" | "staff" | "finance")[], titl
 /** Email dengan lampiran (mis. laporan bulanan .xlsx). */
 export async function sendReportMail(to: string, subject: string, text: string, filename: string, content: Buffer) {
   if (!process.env.SMTP_HOST) return;
-  const nm = (await import("nodemailer")).default; const port = Number(process.env.SMTP_PORT ?? 587);
-  await nm.createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined })
-    .sendMail({ from: process.env.MAIL_FROM ?? process.env.SMTP_USER, to, subject: `[AsetKu] ${subject}`, text, attachments: [{ filename, content }] });
+  await (await transport()).sendMail({ from: process.env.MAIL_FROM ?? process.env.SMTP_USER, to, subject: `[AsetKu] ${subject}`, text, attachments: [{ filename, content }] });
 }

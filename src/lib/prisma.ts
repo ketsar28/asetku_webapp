@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
+import { periodOf as per } from "./period"; // periode WIB
 const g = globalThis as unknown as { prisma?: PrismaClient };
-const per = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 function make() {
   const c = new PrismaClient();
   // Tutup buku: transaksi pada periode yang sudah ditutup tidak boleh dibuat, diubah, atau dihapus.
