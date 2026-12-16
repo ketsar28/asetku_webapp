@@ -1,5 +1,5 @@
 import { DT, RP, wib, Col } from "./xlsx";
-const PM: Record<string, string> = { cash: "Tunai", transfer: "Transfer", qris: "QRIS", wallet: "Dompet" };
+import { PAY_LABEL as PM } from "./banks";
 export const financeCols: Col[] = [
   { header: "Tanggal & Jam (WIB)", key: "at", width: 22, fmt: DT }, { header: "Jenis", key: "jenis", width: 10 }, { header: "Kategori", key: "kat", width: 24 }, { header: "Keterangan", key: "ket", width: 52 },
   { header: "Referensi", key: "ref", width: 22 }, { header: "Metode", key: "metode", width: 12 }, { header: "Bank/Penyedia", key: "bank", width: 24 }, { header: "Nama Rekening Asal", key: "nama", width: 26 },

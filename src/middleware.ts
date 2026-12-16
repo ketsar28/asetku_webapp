@@ -15,4 +15,4 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   } catch { return NextResponse.redirect(login); }
 }
-export const config = { matcher: ["/dashboard/:path*", "/catalog/:path*", "/loans/:path*", "/purchases/:path*", "/overtime/:path*", "/reimburse/:path*", "/buy-checkout/:path*", "/assets/:path*", "/maintenance/:path*", "/users/:path*", "/finance/:path*", "/portal/:path*", "/profile/:path*", "/pay/:path*", "/checkout/:path*", "/employees/:path*", "/payroll/:path*", "/receipt/:path*", "/wallet/:path*", "/withdrawals/:path*", "/stock-opname/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/catalog/:path*", "/loans/:path*", "/purchases/:path*", "/overtime/:path*", "/reimburse/:path*", "/buy-checkout/:path*", "/assets/:path*", "/maintenance/:path*", "/users/:path*", "/finance/:path*", "/portal/:path*", "/profile/:path*", "/pay/:path*", "/checkout/:path*", "/employees/:path*", "/payroll/:path*", "/wallet/:path*", "/withdrawals/:path*", "/stock-opname/:path*"] };

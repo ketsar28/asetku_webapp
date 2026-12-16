@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { activeSession } from "@/lib/api";
 import { due } from "@/lib/pricing";
 import { terbilang } from "@/lib/payroll";
+import { esc, htmlPage, rpS as rp, tglWIB as dt } from "@/lib/html";
 /** Kwitansi dibuat langsung di server (HTML siap cetak). Tidak bergantung pada halaman React, jadi selalu bisa dibuka. */
-const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const rp = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
-const dt = (d?: Date | null, time = false) => (d ? d.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "long", year: "numeric", ...(time ? { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false } : {}) }) : "-");
-const page = (body: string, status = 200) => new NextResponse(`<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kwitansi</title><body style="font-family:system-ui,Arial;background:#F4F5F2;margin:0;padding:16px;color:#1f2937">${body}</body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+const page = (body: string, status = 200) => htmlPage("Kwitansi", body, status);
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const s = await getSession(); if (!s) return NextResponse.redirect(new URL("/login", req.url));
+  const s = await activeSession(); if (!s) return NextResponse.redirect(new URL("/login", req.url));
   const l = await prisma.loanRequest.findUnique({ where: { id: Number(params.id) }, include: { asset: true, user: { select: { name: true } } } });
-  if (!l || (s.role === "user" && l.userId !== s.id)) return page("<p>Kwitansi tidak ditemukan.</p>", 404);
+  if (!l || (!["admin", "staff"].includes(s.role) && l.userId !== s.id)) return page("<p>Kwitansi tidak ditemukan.</p>", 404);
   if (!["paid", "refunded"].includes(l.paymentStatus)) return page("<p>Kwitansi tersedia setelah pembayaran lunas.</p>", 409);
   const all = !!new URL(req.url).searchParams.get("all") && !!l.groupNo;
   const list = all ? await prisma.loanRequest.findMany({ where: { groupNo: l.groupNo, userId: l.userId, paymentStatus: { in: ["paid", "refunded"] } }, include: { asset: true }, orderBy: { id: "asc" } }) : [l];

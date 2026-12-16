@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { uniqueNo } from "@/lib/loan";
 import { route, need, ApiError } from "@/lib/api";
 import { saleCharges } from "@/lib/pricing";
 import { notifyRoles } from "@/lib/notify";
@@ -19,7 +20,7 @@ export const POST = route(["user"], async (s, req: Request) => {
   need(ids.length >= 1 && ids.length <= 20, "Pilih 1–20 aset untuk dibeli");
   need(String(b.purpose ?? "").trim(), "Isi keperluan pembelian");
   need(b.terms === true, "Anda harus menyetujui syarat dan ketentuan pembelian");
-  const groupNo = `GRB-${Date.now().toString(36).toUpperCase()}`, purpose = String(b.purpose).trim().slice(0, 500);
+  const groupNo = uniqueNo("GRB"), purpose = String(b.purpose).trim().slice(0, 500);
   const res = await prisma.$transaction(async (tx) => {
     let total = 0;
     for (const [i, id] of ids.entries()) {

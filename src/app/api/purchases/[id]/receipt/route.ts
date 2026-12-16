@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
-const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const rp = (n: unknown) => `Rp ${Math.round(Number(n ?? 0)).toLocaleString("id-ID")}`;
-const dt = (d?: Date | null) => (d ? d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "long", year: "numeric" }) : "-");
-const page = (b: string, st = 200) => new NextResponse(`<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bukti Pembelian</title><body style="font-family:system-ui,Arial;background:#F4F5F2;margin:0;padding:16px;color:#1f2937">${b}</body></html>`, { status: st, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" } });
+import { activeSession } from "@/lib/api";
+import { esc, htmlPage, rpS as rp, tglWIB as dt } from "@/lib/html";
+const page = (b: string, st = 200) => htmlPage("Bukti Pembelian", b, st, "private, no-store");
 const PAY: Record<string, string> = { cash: "Tunai", transfer: "Transfer Bank", qris: "QRIS", wallet: "Saldo Dompet" };
 /** Bukti pembelian dan berita acara serah terima aset, siap cetak untuk ditandatangani. */
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const s = await getSession(); if (!s) return NextResponse.redirect(new URL("/login", req.url));
+  const s = await activeSession(); if (!s) return NextResponse.redirect(new URL("/login", req.url));
   const p = await prisma.purchase.findUnique({ where: { id: Number(params.id) }, include: { user: { select: { name: true, phone: true, email: true } } } });
-  if (!p || (s.role === "user" && p.userId !== s.id)) return page("<p>Bukti pembelian tidak ditemukan.</p>", 404);
+  if (!p || (!["admin", "staff"].includes(s.role) && p.userId !== s.id)) return page("<p>Bukti pembelian tidak ditemukan.</p>", 404);
   const all = !!new URL(req.url).searchParams.get("all") && !!p.groupNo;
   const list = await prisma.purchase.findMany({ where: all ? { groupNo: p.groupNo, userId: p.userId, status: { in: ["approved", "completed"] } } : { id: p.id }, include: { asset: { include: { category: true } } }, orderBy: { id: "asc" } });
   const sum = (f: (x: (typeof list)[number]) => unknown) => list.reduce((t, x) => t + Number(f(x)), 0), done = list.every((x) => x.status === "completed");

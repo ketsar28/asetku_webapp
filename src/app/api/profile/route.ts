@@ -6,7 +6,7 @@ const sel = { name: true, email: true, phone: true, role: true } as const;
 export const GET = route(["admin", "staff", "finance", "user", "employee"], async (s) => prisma.user.findUnique({ where: { id: s!.id }, select: sel }));
 export const PATCH = route(["admin", "staff", "finance", "user", "employee"], async (s, req: Request) => {
   const b = await req.json(); const data: any = {};
-  if (b.name !== undefined) { need(b.name.trim(), "Nama wajib diisi"); data.name = b.name.trim(); }
+  if (b.name !== undefined) { need(typeof b.name === "string" && b.name.trim(), "Nama wajib diisi"); data.name = b.name.trim(); }
   if (b.phone !== undefined) data.phone = b.phone || null;
   if (b.newPassword) {
     need(passwordOk(b.newPassword), PASSWORD_HINT);

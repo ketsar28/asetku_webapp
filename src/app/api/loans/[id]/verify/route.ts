@@ -15,8 +15,10 @@ export const POST = route(["admin", "staff"], async (s, req: Request, { params }
     if (!String(b.note ?? "").trim()) throw new ApiError(400, "Alasan penolakan pesanan wajib diisi");
     const now = new Date(), by = { id: s!.id, name: s!.name };
     await prisma.$transaction(async (tx) => {
+      const claim = await tx.loanRequest.updateMany({ where: { id: { in: loans.map((l) => l.id) }, paymentStatus: "verifying" }, data: { paymentStatus: "paid", paidAt: now } });
+      if (claim.count !== loans.length) throw new ApiError(409, "Bukti ini sudah diproses. Muat ulang halaman.");
       for (const l of loans) { // uang dicatat masuk, pesanan ditolak, lalu dikembalikan ke Saldo Dompet (satu transaksi atomik)
-        const paid = await tx.loanRequest.update({ where: { id: l.id }, data: { paymentStatus: "paid", paidAt: now } });
+        const paid = { ...l, paymentStatus: "paid", paidAt: now };
         await tx.transaction.createMany({ data: loanIncomeTx(paid, l.asset.name, { paymentMethod: l.paymentMethod, bankName: l.bankName, accountName: l.accountName, accountNo: l.accountNo }, now, by) });
         await tx.loanRequest.update({ where: { id: l.id }, data: { status: "rejected", approvedBy: s!.id, adminNote: b.note } });
         await refundToWallet(tx, paid, l.asset.name, by);
@@ -24,7 +26,7 @@ export const POST = route(["admin", "staff"], async (s, req: Request, { params }
     });
     await notify(loan.userId, "Pesanan ditolak, pembayaran dikembalikan", `Pesanan ${loan.requestNumber} ditolak. Alasan: ${b.note}. Pembayaran Anda sudah masuk ke Saldo Dompet.`, { link: "/wallet" });
   } else {
-    await prisma.loanRequest.updateMany({ where: { id: { in: loans.map((l) => l.id) } }, data: { paymentStatus: "unpaid", paymentOrderId: null, proofUrl: null, adminNote: `Bukti transfer ditolak ${new Date().toLocaleString("id-ID")}${b.note ? `: ${b.note}` : ""}. File: ${loan.proofUrl}` } });
+    await prisma.loanRequest.updateMany({ where: { id: { in: loans.map((l) => l.id) }, paymentStatus: "verifying" }, data: { paymentStatus: "unpaid", paymentOrderId: null, proofUrl: null, adminNote: `Bukti transfer ditolak ${new Date().toLocaleString("id-ID")}${b.note ? `: ${b.note}` : ""}. File: ${loan.proofUrl}` } });
     await notify(loan.userId, "Bukti transfer ditolak", `Bukti untuk ${loan.requestNumber} tidak dapat diverifikasi${b.note ? `: ${b.note}` : ""}. Jika Anda sudah mentransfer, hubungi admin agar dananya diperiksa.`, { link: "/loans" });
   }
   return { ok: true };

@@ -1,9 +1,10 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { BANKS, EWALLETS } from "../src/lib/banks";
 import { calcPay } from "../src/lib/payroll";
 import { ensureEmployeeAccount } from "../src/lib/employee-account";
 import EMP from "./employees.json";
+import { PHOTO_TYPES, photoPath } from "../src/lib/asset-photo";
 const db = new PrismaClient();
 let s = 42; const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
 const between = (a: number, b: number, step = 1) => Math.round((a + rnd() * (b - a)) / step) * step;
@@ -25,7 +26,7 @@ async function main() {
   const oldCat = await db.category.findUnique({ where: { name: "Layanan Internet" } });
   if (oldCat) {
     const ids = (await db.asset.findMany({ where: { categoryId: oldCat.id }, select: { id: true } })).map((x) => x.id);
-    await db.$transaction([db.transaction.deleteMany({ where: { assetId: { in: ids } } }), db.loanRequest.deleteMany({ where: { assetId: { in: ids } } }), db.asset.deleteMany({ where: { categoryId: oldCat.id } }), db.category.delete({ where: { id: oldCat.id } })]);
+    await db.$transaction([db.transaction.deleteMany({ where: { assetId: { in: ids } } }), db.purchase.deleteMany({ where: { assetId: { in: ids } } }), db.loanRequest.deleteMany({ where: { assetId: { in: ids } } }), db.asset.deleteMany({ where: { categoryId: oldCat.id } }), db.category.delete({ where: { id: oldCat.id } })]);
   }
   const dept = await db.department.upsert({ where: { code: "IT" }, update: {}, create: { name: "Teknologi Informasi", code: "IT" } });
   await db.department.upsert({ where: { code: "HR" }, update: {}, create: { name: "Sumber Daya Manusia", code: "HR" } });
@@ -37,13 +38,16 @@ async function main() {
   const cats = Object.fromEntries((await db.category.findMany()).map((c) => [c.name, c.id]));
   const data = SPECS.flatMap((sp) => Array.from({ length: sp.count }, (_, k) => {
     const i = k + 1, r = rnd();
-    return { assetCode: `${sp.code}-${pad(i)}`, imageUrl: `/img/assets/${sp.code}-${pad(i)}.svg`, name: `${sp.names[k % sp.names.length]} ${Math.ceil(i / sp.names.length)}`, categoryId: cats[sp.cat], brand: pick(sp.brands), model: `${sp.code}-${between(100, 999)}`,
+    return { assetCode: `${sp.code}-${pad(i)}`, name: `${sp.names[k % sp.names.length]} ${Math.ceil(i / sp.names.length)}`, categoryId: cats[sp.cat], brand: pick(sp.brands), model: `${sp.code}-${between(100, 999)}`,
       serialNumber: `SN${between(100000, 999999)}`, location: pick(sp.loc), condition: r < 0.04 ? "damaged" as const : r < 0.08 ? "maintenance" as const : "good" as const,
       purchaseDate: day(between(40, 420)), purchaseCost: between(sp.cost[0], sp.cost[1], sp.cost[2]), rentalRate: between(sp.rate[0], sp.rate[1], 5000), rentalUnit: sp.unit ?? "day" };
   }));
+  // Baris yang dibuat seed pada run ini saja yang boleh diubah di bawah (data asli tidak disentuh saat seed dijalankan ulang)
+  const tx0 = (await db.transaction.aggregate({ _max: { id: true } }))._max.id ?? 0;
+  const oldCodes = new Set((await db.asset.findMany({ select: { assetCode: true } })).map((a) => a.assetCode)), newCodes = data.map((d) => d.assetCode).filter((c) => !oldCodes.has(c));
   await db.asset.createMany({ data, skipDuplicates: true });
   // Sebagian aset bergerak juga dijual (harga jual 80% dari harga beli), contoh data untuk fitur beli
-  await db.$executeRaw`UPDATE assets a JOIN categories c ON c.id = a.category_id SET a.sale_price = ROUND(a.purchase_cost * 0.8, -4) WHERE c.name IN ('Elektronik', 'Furnitur', 'Peralatan Audio Visual', 'Perlengkapan Presentasi') AND a.sale_price IS NULL AND a.purchase_cost > 0 AND a.status = 'available' AND a.\`condition\` = 'good' AND MOD(a.id, 3) = 0`;
+  if (newCodes.length) await db.$executeRaw`UPDATE assets a JOIN categories c ON c.id = a.category_id SET a.sale_price = ROUND(a.purchase_cost * 0.8, -4) WHERE a.asset_code IN (${Prisma.join(newCodes)}) AND c.name IN ('Elektronik', 'Furnitur', 'Peralatan Audio Visual', 'Perlengkapan Presentasi') AND a.sale_price IS NULL AND a.purchase_cost > 0 AND a.status = 'available' AND a.\`condition\` = 'good' AND MOD(a.id, 3) = 0`;
   const assets = await db.asset.findMany();
   // Pembelian aset -> uang keluar
   const have = new Set((await db.transaction.findMany({ where: { source: "purchase" }, select: { refNo: true } })).map((t) => t.refNo));
@@ -70,19 +74,20 @@ async function main() {
       await db.transaction.create({ data: { type: "expense", category: "Perawatan aset", amount: cost, description: "Perawatan: Servis berkala dan penggantian suku cadang", txDate: d, source: "maintenance", refNo: `MT-${m.id}`, assetId: a.id, createdBy: admin.id, createdByName: admin.name } });
     }
   }
-  // Variasi metode pembayaran untuk data contoh (hanya jika belum ada yang non-tunai)
-  if (!(await db.transaction.count({ where: { paymentMethod: { not: "cash" } } }))) {
+  // Variasi metode pembayaran hanya untuk transaksi contoh yang baru dibuat seed pada run ini
+  const seeded = { id: { gt: tx0 }, OR: [{ source: "purchase", refNo: { in: newCodes } }, { source: { in: ["rental", "fine", "maintenance"] } }] };
+  {
     const groups: Record<string, number[]> = {};
-    for (const t of await db.transaction.findMany({ select: { id: true } })) {
+    for (const t of await db.transaction.findMany({ where: seeded, select: { id: true } })) {
       const r = rnd(), m = r < 0.3 ? "cash" : r < 0.72 ? "transfer" : "qris";
       const bank = m === "cash" ? "" : pick(m === "qris" ? [...BANKS.slice(0, 8), ...EWALLETS] : BANKS.slice(0, 10));
       (groups[`${m}|${bank}`] ??= []).push(t.id);
     }
     for (const [k, ids] of Object.entries(groups)) { const [m, b] = k.split("|"); await db.transaction.updateMany({ where: { id: { in: ids } }, data: { paymentMethod: m, bankName: b || null } }); }
   }
-  await db.loanRequest.updateMany({ where: { status: { in: ["on_loan", "overdue", "returned"] }, paymentStatus: "unpaid" }, data: { paymentStatus: "paid" } });
+  await db.loanRequest.updateMany({ where: { requestNumber: { startsWith: "LN-SEED" }, paymentStatus: "unpaid" }, data: { paymentStatus: "paid" } });
   const NAMES = ["Budi Santoso", "Siti Rahma", "Andi Pratama", "Dewi Lestari", "Rizky Fadillah", "Putri Ayu", "Hendra Gunawan", "CV Maju Jaya", "PT Sinar Mandiri", "Yuliana Sari"];
-  for (const t of await db.transaction.findMany({ where: { paymentMethod: { not: "cash" }, accountNo: null }, select: { id: true, type: true } }))
+  for (const t of await db.transaction.findMany({ where: { ...seeded, paymentMethod: { not: "cash" }, accountNo: null }, select: { id: true, type: true } }))
     await db.transaction.update({ where: { id: t.id }, data: { accountName: t.type === "expense" ? "PT AsetKu Corporate" : pick(NAMES), accountNo: String(between(1000000000, 9999999999)) } });
   // Spesifikasi & deskripsi aset (data baru maupun lama)
   const R = (a: number, b: number, s = 1) => between(a, b, s);
@@ -103,9 +108,10 @@ async function main() {
     const sp = (SP[a.assetCode.slice(0, 3)] ?? (() => [] as [string, string][]))(a.name, a.brand ?? "");
     await db.asset.update({ where: { id: a.id }, data: { specs: sp.map(([k, v]) => `${k}: ${v}`).join("\n"), description: `${a.name}${a.brand && a.brand !== "-" ? ` (${a.brand})` : ""} tersedia untuk disewa di ${a.location ?? "AsetKu"}. Hubungi admin untuk kebutuhan khusus.` } });
   }
-  await db.$executeRaw`UPDATE loan_requests SET total_amount = rental_fee WHERE total_amount = 0 AND rental_fee > 0`;
-  // Gambar untuk semua aset yang belum punya foto (termasuk data lama)
-  await db.$executeRaw`UPDATE assets SET image_url = CONCAT('/img/assets/', asset_code, '.svg') WHERE image_url IS NULL`;
+  await db.$executeRaw`UPDATE loan_requests SET total_amount = rental_fee WHERE total_amount = 0 AND rental_fee > 0 AND request_number LIKE 'LN-SEED%'`;
+  // Foto asli per jenis aset untuk aset yang belum punya foto atau masih memakai ilustrasi SVG lama
+  // (foto yang diunggah admin tidak disentuh)
+  for (const t of PHOTO_TYPES) await db.asset.updateMany({ where: { name: { startsWith: `${t} ` }, OR: [{ imageUrl: null }, { imageUrl: { startsWith: "/img/assets/" } }] }, data: { imageUrl: photoPath(t) } });
   // Karyawan + riwayat gaji 2 bulan terakhir (otomatis tercatat sebagai uang keluar)
   if (!(await db.employee.count())) {
     const BASE: Record<string, [number, number]> = { SVP: [25e6, 35e6], "Area Coordinator": [9e6, 13e6], Admin: [5e6, 6.5e6], Facility: [4.5e6, 5.5e6], "Staf Gudang": [4e6, 5e6], Satpam: [3.6e6, 4.4e6] };
