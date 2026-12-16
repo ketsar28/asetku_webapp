@@ -6,3 +6,8 @@ export function depr(cost: number, start: Date, life: number, asOf = new Date())
   const base = cost * (1 - SALVAGE_RATE), monthly = base / life, acc = Math.min(base, monthly * months);
   return { months, monthly, acc, book: cost - acc };
 }
+/** Penyusutan satu aset sesuai umur ekonomis kategorinya (dipakai halaman penyusutan & ekspor Excel). */
+export function assetDepr(a: { purchaseCost: unknown; purchaseDate: Date | null; createdAt: Date; category: { name: string } }) {
+  const cost = Number(a.purchaseCost), life = LIFE_MONTHS[a.category.name] ?? DEFAULT_LIFE;
+  return { cost, life, ...depr(cost, a.purchaseDate ?? a.createdAt, life) };
+}

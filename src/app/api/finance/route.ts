@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { route, need, ApiError } from "@/lib/api";
-import { queryTx, payInfo, stamp } from "@/lib/finance";
+import { queryTx, payInfo, stamp, periodOf } from "@/lib/finance";
 import { audit } from "@/lib/audit";
 import { notifyRoles } from "@/lib/notify";
+import { rpS } from "@/lib/html";
 const LIMIT = Number(process.env.APPROVAL_LIMIT ?? 5000000);
-const rpS = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
 export const GET = route(["admin", "finance"], async (_s, req: Request) => {
   const rows = (await queryTx(new URL(req.url).searchParams)).map((r) => ({ ...r, amount: Number(r.amount) }));
@@ -12,7 +12,7 @@ export const GET = route(["admin", "finance"], async (_s, req: Request) => {
   const pay: Record<string, any> = {}, cat: Record<string, { type: string; total: number }> = {}, mon: Record<string, { month: string; income: number; expense: number }> = {};
   for (const r of rows) {
     const pk = `${r.paymentMethod}|${r.bankName ?? ""}`; pay[pk] ??= { method: r.paymentMethod, bank: r.bankName ?? "", income: 0, expense: 0 }; pay[pk][r.type] += r.amount;
-    const m = r.txDate.toISOString().slice(0, 7); mon[m] ??= { month: m, income: 0, expense: 0 }; mon[m][r.type] += r.amount;
+    const m = periodOf(r.txDate); mon[m] ??= { month: m, income: 0, expense: 0 }; mon[m][r.type] += r.amount;
     cat[`${r.type}|${r.category}`] ??= { type: r.type, total: 0 }; cat[`${r.type}|${r.category}`].total += r.amount;
     r.type === "income" ? (income += r.amount) : (expense += r.amount);
   }

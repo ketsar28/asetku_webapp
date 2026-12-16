@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { activeSession } from "@/lib/api";
 import { DT, RP, wib, xlsxResponse } from "@/lib/xlsx";
 export async function GET(req: Request) {
-  const s = await getSession(); const period = new URL(req.url).searchParams.get("period") ?? "";
+  const s = await activeSession(); const period = new URL(req.url).searchParams.get("period") ?? "";
   if (s?.role !== "admin") return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   if (!/^\d{4}-\d{2}$/.test(period)) return NextResponse.json({ error: "Periode tidak valid" }, { status: 400 });
   const p = await prisma.payroll.findMany({ where: { period }, include: { employee: true }, orderBy: { employee: { name: "asc" } } });

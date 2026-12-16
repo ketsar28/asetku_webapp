@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { route, ApiError } from "@/lib/api";
 import { payInfo } from "@/lib/finance";
 import { settleOrder } from "@/lib/payments";
+import { due } from "@/lib/pricing";
 async function load(s: { id: number; role: string }, order: string | null) {
   if (process.env.PAYMENT_MODE !== "demo") throw new ApiError(403, "Mode demo tidak aktif");
   const loans = await prisma.loanRequest.findMany({ where: { paymentOrderId: order ?? "-", paymentStatus: "unpaid" }, include: { asset: true } });
@@ -10,7 +11,8 @@ async function load(s: { id: number; role: string }, order: string | null) {
 }
 export const GET = route(["user", "staff", "admin"], async (s, req: Request) => {
   const loans = await load(s!, new URL(req.url).searchParams.get("order"));
-  return { items: loans.map((l) => ({ name: l.asset.name, fee: Number(l.rentalFee) })), total: loans.reduce((t, l) => t + Number(l.rentalFee), 0) };
+  // tampilkan total tagihan sebenarnya (sewa + asuransi + PPN), sama dengan yang dicatat settleOrder
+  return { items: loans.map((l) => ({ name: l.asset.name, fee: due(l) })), total: loans.reduce((t, l) => t + due(l), 0) };
 });
 export const POST = route(["user", "staff", "admin"], async (s, req: Request) => {
   const b = await req.json(); await load(s!, b.order);

@@ -6,16 +6,23 @@ const pub = { id: true, name: true, email: true, role: true, phone: true, isActi
 export const GET = route(["admin"], async () => prisma.user.findMany({ select: pub, orderBy: { createdAt: "desc" } }));
 export const POST = route(["admin"], async (_s, req: Request) => {
   const b = await req.json();
-  need(b.name && /^\S+@\S+\.\S+$/.test(b.email) && b.password?.length >= 8, "Nama, email valid, dan password minimal 8 karakter wajib diisi");
-  return prisma.user.create({ select: pub, data: { name: b.name, email: b.email, phone: b.phone || null, role: b.role ?? "user", departmentId: b.departmentId ? Number(b.departmentId) : null, passwordHash: await bcrypt.hash(b.password, 10) } });
+  const email = String(b.email ?? "").trim().toLowerCase();
+  need(b.name && /^\S+@\S+\.\S+$/.test(email), "Nama dan email valid wajib diisi"); need(passwordOk(b.password), PASSWORD_HINT);
+  return prisma.user.create({ select: pub, data: { name: b.name, email, phone: b.phone || null, role: b.role ?? "user", departmentId: b.departmentId ? Number(b.departmentId) : null, passwordHash: await bcrypt.hash(b.password, 10) } });
 });
-export const PATCH = route(["admin"], async (_s, req: Request) => {
-  const b = await req.json(); const data: any = {};
+export const PATCH = route(["admin"], async (s, req: Request) => {
+  const b = await req.json(); const data: any = {}; b.id = Number(b.id);
   if (b.name) data.name = b.name; if (b.role) data.role = b.role;
   if (b.resetPin) { data.pinHash = null; data.pinFailed = 0; data.pinLockedUntil = null; }
   if (b.phone !== undefined) data.phone = b.phone || null; if (typeof b.isActive === "boolean") data.isActive = b.isActive;
   if (b.departmentId !== undefined) data.departmentId = b.departmentId ? Number(b.departmentId) : null;
   if (b.password) { need(passwordOk(b.password), PASSWORD_HINT); data.passwordHash = await bcrypt.hash(b.password, 10); }
+  const demote = data.isActive === false || (data.role && data.role !== "admin");
+  if (demote && b.id === s!.id) throw new ApiError(400, "Tidak bisa menonaktifkan atau mengubah role akun sendiri");
+  if (demote) { // jangan sampai tidak ada admin aktif tersisa
+    const t = await prisma.user.findUnique({ where: { id: b.id }, select: { role: true, isActive: true } });
+    if (t?.role === "admin" && t.isActive && !(await prisma.user.count({ where: { role: "admin", isActive: true, id: { not: b.id } } }))) throw new ApiError(400, "Minimal harus ada satu admin aktif");
+  }
   return prisma.user.update({ where: { id: b.id }, data, select: pub });
 });
 export const DELETE = route(["admin"], async (s, req: Request) => {

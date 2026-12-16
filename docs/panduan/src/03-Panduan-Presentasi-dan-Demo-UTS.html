@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>AsetKu - Panduan Presentasi & Demo UTS</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<section class="cover">
+  <div class="band">
+    <span class="tag">PANDUAN TIM • 03</span>
+    <h1>Panduan Presentasi &amp; Demo UTS</h1>
+    <p class="sub">Kerangka slide, naskah video 3–6 menit, bahan pengujian (termasuk yang gagal), dan latihan tanya-jawab. Tinggal sesuaikan, rekam, upload.</p>
+  </div>
+  <div>
+    <p><b>Isi:</b> 1. Checklist soal UTS &nbsp;•&nbsp; 2. Kerangka 8 slide &nbsp;•&nbsp; 3. Naskah video &nbsp;•&nbsp; 4. Bahan pengujian awal &nbsp;•&nbsp; 5. Kendala &amp; hasil yang belum berhasil &nbsp;•&nbsp; 6. Rencana s/d minggu 12 &nbsp;•&nbsp; 7. Latihan tanya-jawab &nbsp;•&nbsp; 8. Persiapan teknis sebelum rekam</p>
+    <p class="meta">Kelompok 07 PPPTIK UNSIA, IF701 • Deadline UTS: 20 Desember 2026</p>
+  </div>
+</section>
+
+<h2>1. Checklist soal UTS (jangan sampai ada yang ketinggalan)</h2>
+<table><tr><th style="width:6%">✓</th><th>Yang diminta dosen</th><th style="width:34%">Di AsetKu pakai apa</th></tr>
+<tr><td>☐</td><td>Minimal 1 fungsi yang <b>benar-benar bisa diuji</b> (bukan desain statis)</td><td>Alur sewa end-to-end, pembayaran dompet, laporan keuangan otomatis</td></tr>
+<tr><td>☐</td><td>Presentasi <b>5–8 slide</b> (format PDF)</td><td>Kerangka di bagian 2</td></tr>
+<tr><td>☐</td><td>Video demo <b>3–6 menit</b>, YouTube Publik/Unlisted</td><td>Naskah di bagian 3</td></tr>
+<tr><td>☐</td><td>Minimal <b>2 pengujian awal</b> + laporkan yang <b>belum berhasil</b></td><td>Bagian 4 &amp; 5 (kejujuran = 15% nilai)</td></tr>
+<tr><td>☐</td><td>Slide kontribusi tiap anggota + pekerjaan berikutnya</td><td>Slide 7</td></tr>
+<tr><td>☐</td><td>Nama file: <code>UTS_PPPTIK_KEL07_IF701_ASETKU.pdf</code></td><td>Link video + repo di slide terakhir &amp; kolom LMS</td></tr>
+<tr><td>☐</td><td><b>Setiap anggota</b> upload sendiri di LMS</td><td>Jangan cuma perwakilan</td></tr>
+<tr><td>☐</td><td>Jangan tampilkan password asli, token, data pribadi</td><td>Pakai akun demo, tutup file <code>.env</code> saat rekam</td></tr>
+</table>
+<div class="box tip"><b>Bobot nilai</b>Fungsi yang bisa didemokan 35% • Kemajuan vs proposal 20% • Bukti uji &amp; kejujuran 15% • Rencana penyelesaian 10% • Kualitas presentasi &amp; video 10% • Kontribusi 10%. Jadi fokus utama: <b>demo yang jalan</b>, <b>progres vs proposal</b>, dan <b>pengujian yang jujur</b>.</div>
+
+<h2 class="pb">2. Kerangka 8 slide</h2>
+<table><tr><th style="width:5%">#</th><th style="width:24%">Slide</th><th>Isi yang disarankan</th></tr>
+<tr><td>1</td><td><b>Identitas &amp; nama produk</b></td><td>AsetKu: Sistem Manajemen Inventaris, Sewa, dan Jual-Beli Aset Terintegrasi Keuangan. Kelompok 07, IF701, 5 nama + NIM, dosen.</td></tr>
+<tr><td>2</td><td><b>Masalah &amp; sasaran</b></td><td>Masalah: aset tidak terlacak, jadwal sewa bentrok, keuangan dicatat manual &amp; telat. Sasaran: satu sistem yang mencatat aset, transaksi, dan keuangan otomatis.</td></tr>
+<tr><td>3</td><td><b>Target produk</b></td><td>Pengguna: perusahaan/kampus pemilik aset (admin, staf gudang, keuangan), penyewa, dan karyawan. Target MVP dari proposal: (1) cek ketersediaan + hitung biaya + PPN tanpa bentrok, (2) pembayaran + bukti, (3) approve/reject + refund ke dompet ber-PIN, (4) serah terima + pencatatan keuangan otomatis.</td></tr>
+<tr><td>4</td><td><b>Fitur yang sudah dibuat</b></td><td>Katalog 470 aset + kalender, sewa &amp; perpanjangan, jual-beli, 4 metode bayar, dompet + PIN, perawatan, stock opname, buku kas otomatis, PPN, tutup buku, audit, gaji/lembur/reimburse, 5 peran. (Screenshot 3–4 layar.)</td></tr>
+<tr><td>5</td><td><b>Bukti kemajuan</b></td><td>Tabel MVP proposal vs realisasi (4 MVP selesai) + angka: 22 tabel, ±70 endpoint API, 5 peran, link repo &amp; video.</td></tr>
+<tr><td>6</td><td><b>Pengujian awal</b></td><td>Minimal 2–3 uji dari bagian 4 (input → output yang diharapkan → hasil), termasuk 1 yang awalnya <b>gagal</b> lalu diperbaiki.</td></tr>
+<tr><td>7</td><td><b>Kendala + kontribusi</b></td><td>Kendala teknis (bagian 5) + tabel kontribusi tiap anggota (isi sendiri dengan jujur).</td></tr>
+<tr><td>8</td><td><b>Rencana s/d minggu 12 + tautan</b></td><td>Rencana bagian 6, link YouTube, link repo GitHub.</td></tr>
+</table>
+<h3>Tabel MVP vs realisasi (buat slide 5)</h3>
+<table><tr><th>MVP di proposal</th><th>Realisasi</th><th style="width:12%">Status</th></tr>
+<tr><td>Lihat ketersediaan, pilih tanggal, hitung sewa + asuransi + PPN, tanpa bentrok</td><td>Kalender ketersediaan, hitung otomatis di server, cek bentrok dengan penguncian database</td><td><span class="pill">Selesai</span></td></tr>
+<tr><td>Pilih rekening, upload bukti bayar, pantau status</td><td>Transfer/QRIS + upload bukti wajib, saldo dompet, tunai, notifikasi status</td><td><span class="pill">Selesai</span></td></tr>
+<tr><td>Admin approve/reject, refund ke dompet ber-PIN, tarik ke bank</td><td>Approve/reject, refund otomatis ke dompet, PIN 6 digit (kunci 5x salah), penarikan diproses staf</td><td><span class="pill">Selesai</span></td></tr>
+<tr><td>Serah terima/kembali + pencatatan keuangan otomatis (PDF/Excel)</td><td>Berita acara, denda telat/rusak, buku kas otomatis, ekspor Excel, cetak PDF</td><td><span class="pill">Selesai</span></td></tr>
+</table>
+
+<h2 class="pb">3. Naskah video demo (±5 menit)</h2>
+<p class="muted">Rekam layar (OBS / Xbox Game Bar Win+G / Loom). Bagi narasi ke 2–3 anggota biar kolaborasinya kelihatan. Siapkan dulu data dan tab login sebelum mulai rekam.</p>
+<table><tr><th style="width:11%">Waktu</th><th style="width:22%">Layar</th><th>Narasi (contoh, ubah pakai gaya kalian)</th></tr>
+<tr><td>0:00–0:30</td><td>Halaman login / slide judul</td><td>"Halo, kami kelompok 07. Ini AsetKu, sistem manajemen aset yang mengintegrasikan inventaris, sewa, jual-beli, dan keuangan. Kami tunjukkan progres yang sudah jalan."</td></tr>
+<tr><td>0:30–1:30</td><td>Login <code>user@example.com</code> → Katalog → detail aset → kalender → keranjang → ajukan</td><td>"Penyewa pilih aset, lihat tanggal yang sudah terisi, lalu ajukan. Biaya sewa, PPN 11%, dan total dihitung otomatis oleh server."</td></tr>
+<tr><td>1:30–2:15</td><td>Halaman pembayaran → asuransi → bayar pakai saldo dompet + PIN (atau upload bukti)</td><td>"Ada empat metode bayar. Kalau pakai dompet wajib PIN, dan salah 5 kali langsung dikunci."</td></tr>
+<tr><td>2:15–3:15</td><td>Login <code>staff@example.com</code> → Pengajuan &amp; Serah Terima → Setujui → Serahkan → Terima kembali (pilih kondisi)</td><td>"Staf menyetujui, menyerahkan aset (status jadi Dipinjam), lalu saat kembali mengecek kondisi. Denda telat dihitung otomatis."</td></tr>
+<tr><td>3:15–4:15</td><td>Login <code>admin@example.com</code> → Laporan Keuangan → arus kas → pajak → ekspor Excel</td><td>"Ini nilai utamanya: semua transaksi tadi langsung muncul di buku kas, dipisah pendapatan sewa, asuransi, dan PPN, tanpa input manual."</td></tr>
+<tr><td>4:15–5:00</td><td>Bukti pengujian (terminal / tabel uji) + slide kendala</td><td>"Kami juga menguji. Contohnya: awalnya 4 pesanan bersamaan untuk aset yang sama lolos semua. Sudah kami perbaiki dengan penguncian database, sekarang hanya 1 yang berhasil. Berikutnya kami fokus ke..."</td></tr>
+</table>
+
+<h2 class="pb">4. Bahan pengujian awal (pilih minimal 2)</h2>
+<p>Format yang enak di slide: <b>skenario → input → hasil yang diharapkan → hasil aktual → status</b>.</p>
+<table><tr><th style="width:4%">#</th><th style="width:24%">Skenario</th><th>Input</th><th>Diharapkan</th><th style="width:21%">Hasil aktual</th></tr>
+<tr><td>U1</td><td>Login valid &amp; tidak valid</td><td>admin@example.com + password benar; lalu password salah</td><td>Benar → masuk dashboard. Salah → "Email atau password salah"</td><td><span class="pill">Berhasil</span> keduanya sesuai</td></tr>
+<tr><td>U2</td><td>Hitung biaya sewa + PPN</td><td>Ruang Rapat 1, tarif Rp1.665.000/hari, 10–12 Mei (3 hari)</td><td>Sewa 4.995.000 + PPN 549.450 = 5.544.450</td><td><span class="pill">Berhasil</span> server menghitung 5.544.450</td></tr>
+<tr><td>U3</td><td>Pesanan bersamaan untuk aset &amp; tanggal sama (uji race condition)</td><td>4 request dikirim di detik yang sama</td><td>Hanya 1 berhasil, 3 ditolak "sudah dipesan"</td><td><span class="pill r">Awalnya gagal</span> 4 lolos semua → diperbaiki → <span class="pill">Berhasil</span> 1 lolos</td></tr>
+<tr><td>U4</td><td>Alur setujui → serahkan → kembalikan</td><td>Staf klik 3 aksi berurutan, lalu klik "Terima kembali" sekali lagi</td><td>Status pending→approved→on_loan→returned, aksi ke-2 ditolak</td><td><span class="pill">Berhasil</span> aksi ganda ditolak</td></tr>
+<tr><td>U5</td><td>Pencatatan keuangan otomatis</td><td>Pesanan U4 dibayar tunai saat serah terima</td><td>Buku kas: "Pendapatan sewa" 4.995.000 + "PPN keluaran" 549.450</td><td><span class="pill">Berhasil</span> muncul otomatis</td></tr>
+<tr><td>U6</td><td>Hak akses per peran</td><td>Login karyawan budi@asetku.org, coba unduh export data sewa</td><td>Ditolak (403)</td><td><span class="pill r">Awalnya gagal</span> bisa unduh → diperbaiki → <span class="pill">Berhasil</span> 403</td></tr>
+<tr><td>U7</td><td>Denda keterlambatan</td><td>Kembali di hari jatuh tempo vs 1 hari setelahnya</td><td>Hari H: Rp0; H+1: Rp10.000</td><td><span class="pill r">Awalnya gagal</span> hari H sudah didenda (masalah zona waktu) → diperbaiki</td></tr>
+</table>
+<div class="box tip"><b>Cara merekam bukti uji</b>Tunjukkan di browser (paling gampang dipahami), atau terminal dengan <code>curl</code>. Uji U3 paling meyakinkan pakai terminal karena butuh request bersamaan. Simpan screenshot sebelum/sesudah.</div>
+
+<h2>5. Kendala &amp; hasil yang belum berhasil (wajib jujur)</h2>
+<p>Dosen minta "laporkan juga hasil yang belum berhasil". Ini bahan yang <b>nyata</b> dari audit kode kita:</p>
+<h3>Ditemukan saat pengujian, lalu diperbaiki</h3>
+<ul>
+  <li><b>Race condition</b>: pesanan bersamaan, dobel klik bayar/refund, dan bayar gaji bisa tercatat dua kali → diperbaiki dengan penguncian baris &amp; klaim status atomik.</li>
+  <li><b>Zona waktu</b>: denda dan pergantian bulan laporan meleset 7 jam (UTC vs WIB) → semua perhitungan periode dipindah ke WIB.</li>
+  <li><b>Hak akses</b>: akun karyawan/keuangan bisa mengunduh data seluruh penyewa → diubah ke daftar izin per peran + cek pemilik data.</li>
+  <li><b>Celah keamanan framework</b>: Next.js versi lama (CVE-2025-29927) → di-upgrade ke 14.2.35.</li>
+  <li><b>Akuntansi</b>: refund mengurangi laba termasuk PPN-nya; PPN penjualan tidak masuk DPP → dipisah dan diperbaiki.</li>
+  <li><b>Instalasi</b>: perintah isi data awal gagal di laptop baru karena file <code>.env</code> tidak terbaca → skrip diperbaiki, README disatukan.</li>
+</ul>
+<h3>Belum selesai / keterbatasan saat ini</h3>
+<ul>
+  <li>Pembayaran online Midtrans baru jalan di mode simulasi (default dimatikan).</li>
+  <li>Password awal karyawan sama untuk semua dan belum dipaksa ganti saat login pertama.</li>
+  <li>Neraca masih sederhana (belum ada modal awal; penyusutan belum masuk laba rugi).</li>
+  <li>Belum ada pengujian otomatis (unit test); pengujian masih manual + skrip pemeriksaan.</li>
+  <li>Belum di-deploy ke server publik (masih berjalan lokal).</li>
+</ul>
+
+<h2 class="pb">6. Rencana penyelesaian s/d minggu ke-12</h2>
+<table><tr><th style="width:18%">Minggu</th><th>Target</th></tr>
+<tr><td>8–9</td><td>Paksa ganti password awal karyawan, pencabutan sesi saat ganti password, uji UAT per peran dengan teman di luar tim.</td></tr>
+<tr><td>9–10</td><td>Deploy ke hosting (VPS / Railway + MySQL cloud) supaya dosen bisa coba langsung; aktifkan penjadwal cron.</td></tr>
+<tr><td>10–11</td><td>Lengkapi laporan keuangan (modal awal, beban penyusutan), aktifkan Midtrans sandbox penuh.</td></tr>
+<tr><td>11–12</td><td>Unit test untuk rumus (PPN, denda, lembur), perbaikan UI dari masukan UAT, finalisasi dokumentasi &amp; video UAS.</td></tr>
+</table>
+<h3>Template kontribusi anggota (slide 7, isi sendiri)</h3>
+<table><tr><th style="width:30%">Nama</th><th>Kontribusi</th><th style="width:30%">Pekerjaan berikutnya</th></tr>
+<tr><td>Rizaldi</td><td></td><td></td></tr>
+<tr><td>M. Zidan Khalil Gibran</td><td></td><td></td></tr>
+<tr><td>M. Ketsar Ali Abi Wahid</td><td></td><td></td></tr>
+<tr><td>Ibrahim Saleh Siregar</td><td></td><td></td></tr>
+<tr><td>Handika Nur Ichsan</td><td></td><td></td></tr>
+</table>
+
+<h2 class="pb">7. Latihan tanya-jawab</h2>
+<div class="qa"><p class="q">Q: Apa bedanya AsetKu dengan aplikasi peminjaman biasa?</p><p>A: Integrasi keuangan. Setiap sewa, jual, denda, perawatan, gaji otomatis jadi baris buku kas lengkap dengan PPN, ada tutup buku dan audit. Jadi bagian keuangan tidak input ulang.</p></div>
+<div class="qa"><p class="q">Q: Gimana cara mencegah dua orang menyewa aset yang sama di tanggal yang sama?</p><p>A: Saat memesan, server mengunci baris aset di database (<code>SELECT ... FOR UPDATE</code>) lalu cek irisan tanggal. Pemesan kedua harus menunggu dan otomatis ditolak. Kami uji dengan 4 request bersamaan, hanya 1 yang lolos.</p></div>
+<div class="qa"><p class="q">Q: PPN-nya kok 11%, bukan 12%?</p><p>A: Sesuai PMK 131/2024: tarif 12% dikali DPP nilai lain 11/12, jadi efektif 11% untuk barang/jasa non-mewah. Rumusnya ada di satu tempat (<code>src/lib/pricing.ts</code>) jadi gampang diubah kalau aturan berubah.</p></div>
+<div class="qa"><p class="q">Q: Kalau penyewa sudah bayar lalu pesanannya ditolak?</p><p>A: Uang otomatis masuk ke Saldo Dompet penyewa, tercatat sebagai refund (porsi PPN sebagai retur PPN). Penyewa bisa pakai untuk sewa lagi atau tarik ke rekening dengan PIN.</p></div>
+<div class="qa"><p class="q">Q: Keamanan login-nya gimana?</p><p>A: Password di-hash bcrypt, token JWT di cookie httpOnly 8 jam, percobaan login dibatasi per akun, dan setiap request API mengecek ulang ke database apakah akun masih aktif dan perannya apa.</p></div>
+<div class="qa"><p class="q">Q: Data keuangan bulan lalu bisa diubah nggak?</p><p>A: Setelah tutup buku, tidak bisa sama sekali. Dikunci di level akses database untuk semua fitur. Hanya admin yang bisa membuka lagi, wajib alasan, dan tercatat di jejak audit.</p></div>
+<div class="qa"><p class="q">Q: Kenapa pilih Next.js dan MySQL?</p><p>A: Next.js menyatukan frontend dan backend dalam satu bahasa (TypeScript), jadi tim kecil bisa bergerak cepat. MySQL familiar, gratis lewat Laragon, dan mendukung transaksi serta penguncian baris yang kami butuhkan untuk data uang.</p></div>
+<div class="qa"><p class="q">Q: Berapa banyak data yang sudah diuji?</p><p>A: Data demo 470 aset di 7 kategori, 26 karyawan, dan riwayat transaksi beberapa bulan, dibuat oleh skrip seed yang bisa dijalankan ulang tanpa duplikasi.</p></div>
+<div class="qa"><p class="q">Q: Apa yang paling susah?</p><p>A: Menjaga data uang tetap konsisten saat banyak kejadian berjalan bersamaan (race condition) dan perbedaan zona waktu UTC/WIB. Dua-duanya kami temukan lewat pengujian lalu perbaiki.</p></div>
+
+<h2>8. Persiapan teknis sebelum rekam</h2>
+<ol>
+  <li>Laragon Start All → <code>npm run dev</code> → buka http://localhost:3000.</li>
+  <li>Kalau mau data bersih: hapus &amp; buat ulang database <code>asset_db</code> → <code>npx prisma db push</code> → <code>npm run db:seed</code>.</li>
+  <li>Siapkan 3 jendela browser (atau mode incognito) untuk penyewa, staf, admin, supaya tidak bolak-balik logout.</li>
+  <li>Penyewa demo perlu saldo &amp; PIN untuk bayar pakai dompet: buat PIN di menu Dompet; saldo bisa ditambah admin lewat menu Akun (penyesuaian saldo).</li>
+  <li>Tutup file <code>.env</code> dan notifikasi pribadi sebelum rekam layar.</li>
+  <li>Upload ke YouTube sebagai <b>Unlisted</b>, cek link bisa dibuka dari akun lain / incognito.</li>
+</ol>
+<footer class="end">AsetKu • Panduan Tim 03 • Semua angka pengujian di atas berasal dari uji nyata terhadap aplikasi.</footer>
+</body></html>

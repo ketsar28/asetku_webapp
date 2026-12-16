@@ -1,9 +1,10 @@
 import type { Prisma } from "@prisma/client";
 import { calcPay } from "./payroll";
+import { periodOf as periodWIB } from "./period";
 type Tx = Prisma.TransactionClient;
 export type DayType = "workday" | "holiday";
 /** Pembagi upah per jam: 1/173 upah sebulan (Kepmenakertrans 102/2004). Upah sebulan = gaji pokok + tunjangan. */
-export const MONTH_HOURS = 173;
+const MONTH_HOURS = 173;
 export const isTime = (t: unknown) => typeof t === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 /** Selisih jam (boleh melewati tengah malam), dibulatkan 2 desimal. */
@@ -22,24 +23,27 @@ export function overtimePay(monthly: number, hours: number, dayType: DayType) {
   return Math.round((monthly / MONTH_HOURS) * eq);
 }
 const pad = (n: number) => String(n).padStart(2, "0");
-export const periodOf = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
-export const nowPeriod = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
-export const nextPeriod = (p: string) => { const y = Number(p.slice(0, 4)), m = Number(p.slice(5)); return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`; };
+const nowPeriod = () => periodWIB(new Date());
+const nextPeriod = (p: string) => { const y = Number(p.slice(0, 4)), m = Number(p.slice(5)); return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`; };
 /** Menambahkan nominal lembur ke kolom lembur slip gaji (draft) dan menghitung ulang gaji bersih. */
 async function addToSlip(tx: Tx, slip: any, amount: number) {
-  const overtime = Number(slip.overtime) + amount;
-  const c = calcPay({ base: Number(slip.baseSalary), allowance: Number(slip.allowance), kpiScore: slip.kpiScore, overtime, otherDeduction: Number(slip.otherDeduction), kpiBonus: Number(slip.kpiBonus) });
-  await tx.payroll.update({ where: { id: slip.id }, data: { overtime, bpjs: c.bpjs, net: c.net } });
+  // Tambah secara atomik (hanya bila masih draft), lalu hitung ulang gaji bersih dari data terbaru (baris sudah terkunci).
+  const c0 = await tx.payroll.updateMany({ where: { id: slip.id, status: "draft" }, data: { overtime: { increment: amount } } });
+  if (c0.count !== 1) return false;
+  const f = await tx.payroll.findUniqueOrThrow({ where: { id: slip.id } });
+  const c = calcPay({ base: Number(f.baseSalary), allowance: Number(f.allowance), kpiScore: f.kpiScore, overtime: Number(f.overtime), otherDeduction: Number(f.otherDeduction), kpiBonus: Number(f.kpiBonus) });
+  await tx.payroll.update({ where: { id: slip.id }, data: { bpjs: c.bpjs, net: c.net } });
+  return true;
 }
 /** Menentukan slip gaji tujuan lembur yang disetujui. Slip periode kerja bila masih draft; jika sudah dibayar, ke periode berikutnya. Bila slip belum dibuat, lembur ikut masuk saat slip dibuat. */
 export async function attachToPayroll(tx: Tx, o: { employeeId: number; workDate: Date }, amount: number) {
   const find = (period: string) => tx.payroll.findUnique({ where: { employeeId_period: { employeeId: o.employeeId, period } } });
-  let per = periodOf(o.workDate); const cur = nowPeriod();
-  if (per < cur) { const old = await find(per); if (old && old.status === "draft") { await addToSlip(tx, old, amount); return { period: per, payrollId: old.id as number | null }; } per = cur; }
+  let per = periodWIB(o.workDate); const cur = nowPeriod();
+  if (per < cur) { const old = await find(per); if (old && old.status === "draft" && (await addToSlip(tx, old, amount))) return { period: per, payrollId: old.id as number | null }; per = cur; }
   for (let i = 0; i < 24; i++) {
     const slip = await find(per);
     if (!slip) return { period: per, payrollId: null as number | null };
-    if (slip.status === "draft") { await addToSlip(tx, slip, amount); return { period: per, payrollId: slip.id as number | null }; }
+    if (slip.status === "draft" && (await addToSlip(tx, slip, amount))) return { period: per, payrollId: slip.id as number | null };
     per = nextPeriod(per);
   }
   return { period: per, payrollId: null as number | null };
@@ -51,7 +55,7 @@ export async function applyOvertimeToSlips(tx: Tx, period: string) {
   for (const [employeeId, items] of Array.from(by)) {
     const slip = await tx.payroll.findUnique({ where: { employeeId_period: { employeeId, period } } });
     if (!slip || slip.status !== "draft") continue;
-    await addToSlip(tx, slip, items.reduce((t, o) => t + Number(o.amount), 0));
+    if (!(await addToSlip(tx, slip, items.reduce((t, o) => t + Number(o.amount), 0)))) continue;
     await tx.overtimeRequest.updateMany({ where: { id: { in: items.map((o) => o.id) } }, data: { payrollId: slip.id } });
   }
 }
