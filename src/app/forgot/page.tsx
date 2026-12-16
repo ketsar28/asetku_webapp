@@ -9,7 +9,7 @@ export default function Forgot() {
   }
   return (
     <div className="grid min-h-[80vh] place-items-center"><form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-6">
-      <img src="/logo.png" alt="AsetKu Corporate" className="mx-auto h-20 w-auto" /><h1 className="text-xl font-bold">Lupa password</h1>
+      <img src="/logo.png" alt="AsetKu Corporate" className="mx-auto h-12 w-auto" /><h1 className="text-xl font-bold">Lupa password</h1>
       <p className="text-sm text-slate-600">Masukkan email akun Anda. Kami mengirim tautan untuk membuat password baru (berlaku 1 jam) lewat email dan WhatsApp yang terdaftar.</p>
       {msg && <p className="rounded bg-emerald-50 p-2 text-sm text-emerald-800">{msg}</p>}{err && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
       <Field l="Email"><input name="email" type="email" className="inp" required /></Field><button className="btn w-full">Kirim tautan reset</button>

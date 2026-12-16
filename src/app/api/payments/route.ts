@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { groupWhere, uniqueNo } from "@/lib/loan";
 import { route, ApiError } from "@/lib/api";
 import { due } from "@/lib/pricing";
 const CH: Record<string, string[]> = { bca: ["bca_va"], bni: ["bni_va"], bri: ["bri_va"], permata: ["permata_va"], mandiri: ["echannel"], cimb: ["cimb_va"], card: ["credit_card"], credit_card: ["credit_card"], qris: ["qris"], gopay: ["gopay"], shopeepay: ["shopeepay"], dana: ["dana"], akulaku: ["akulaku"], kredivo: ["kredivo"], indodana: ["indodana"] };
@@ -7,10 +8,10 @@ export const POST = route(["user", "staff", "admin"], async (s, req: Request) =>
   const { loanId, channel } = await req.json();
   const loan = await prisma.loanRequest.findUnique({ where: { id: Number(loanId) } });
   if (!loan || (s!.role === "user" && loan.userId !== s!.id)) throw new ApiError(404, "Pengajuan tidak ditemukan");
-  const loans = await prisma.loanRequest.findMany({ where: { userId: loan.userId, status: { in: ["pending", "approved"] }, paymentStatus: "unpaid", rentalFee: { gt: 0 }, ...(loan.groupNo ? { groupNo: loan.groupNo } : { id: loan.id }) }, include: { asset: true } });
+  const loans = await prisma.loanRequest.findMany({ where: { userId: loan.userId, status: { in: ["pending", "approved"] }, paymentStatus: "unpaid", rentalFee: { gt: 0 }, ...groupWhere(loan) }, include: { asset: true } });
   if (!loans.length) throw new ApiError(409, "Tidak ada tagihan yang perlu dibayar");
   const gross = Math.round(loans.reduce((t, l) => t + Math.round(due(l)), 0));
-  const orderId = `AK-${Date.now().toString(36).toUpperCase()}-${loans[0].id}`;
+  const orderId = uniqueNo("AK", `-${loans[0].id}`);
   await prisma.loanRequest.updateMany({ where: { id: { in: loans.map((l) => l.id) } }, data: { paymentOrderId: orderId } });
   const mode = process.env.PAYMENT_MODE;
   if (mode === "demo") return { redirectUrl: `/pay/demo?order=${orderId}`, orderId };

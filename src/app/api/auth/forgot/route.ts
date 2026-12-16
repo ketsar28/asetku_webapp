@@ -3,12 +3,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail, sendWA } from "@/lib/notify";
 import { limit } from "@/lib/ratelimit";
+import { esc } from "@/lib/html";
 /** Minta tautan reset password. Respons selalu sama agar email terdaftar tidak bisa ditebak. */
 export async function POST(req: Request) {
-  const { email } = await req.json().catch(() => ({}));
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-  if (!limit(`forgot:${ip}`, 5, 3_600_000)) return NextResponse.json({ error: "Terlalu banyak permintaan. Coba lagi dalam 1 jam." }, { status: 429 });
-  const u = email ? await prisma.user.findUnique({ where: { email: String(email).trim() } }) : null;
+  const b = await req.json().catch(() => null), email = String(b?.email ?? "").trim().toLowerCase();
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  if (!limit(`forgot:${ip}`, 5, 3_600_000) || (email && !limit(`forgot-acct:${email}`, 3, 3_600_000))) return NextResponse.json({ error: "Terlalu banyak permintaan. Coba lagi dalam 1 jam." }, { status: 429 });
+  const u = email ? await prisma.user.findUnique({ where: { email } }) : null;
   if (u && u.isActive) {
     const token = randomBytes(32).toString("hex");
     await prisma.passwordReset.create({ data: { userId: u.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 3_600_000) } });
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; color: #1e293b;">
         <h2 style="color: #14342F; margin-top: 0;">Permintaan Reset Password Akun AsetKu</h2>
-        <p>Halo <b>${u.name}</b>,</p>
+        <p>Halo <b>${esc(u.name)}</b>,</p>
         <p>Kami menerima permintaan untuk mengatur ulang kata sandi (password) akun Anda di sistem <b>AsetKu Corporate</b>.</p>
         <div style="background-color: #f8fafc; border-left: 4px solid #14342F; padding: 16px; margin: 20px 0; border-radius: 4px;">
           <h4 style="margin: 0 0 10px 0; color: #14342F;">Apa yang harus Anda lakukan?</h4>
@@ -38,7 +39,8 @@ export async function POST(req: Request) {
         </p>
       </div>
     `;
-    await Promise.allSettled([sendEmail(u.email, "Instruksi Reset Password Akun AsetKu", text, html), u.phone ? sendWA(u.phone, text) : Promise.resolve()]);
+    // tidak di-await: waktu respons sama untuk email terdaftar/tidak
+    Promise.allSettled([sendEmail(u.email, "Instruksi Reset Password Akun AsetKu", text, html), u.phone ? sendWA(u.phone, text) : Promise.resolve()]).catch(() => {});
     if (!process.env.SMTP_HOST && process.env.NODE_ENV !== "production") console.log(`[DEV] Tautan reset password untuk ${u.email}: ${link}`);
   }
   return NextResponse.json({ ok: true, message: "Jika email terdaftar, tautan reset password sudah dikirim." });

@@ -1,16 +1,17 @@
 import { prisma } from "./prisma";
 import { due } from "./pricing";
-export const per = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+import { periodOf as per, monthStart } from "./period";
+export const VAT_OUT = ["rental_vat", "sale_vat"];
 const OK = { voidedAt: null, approval: "approved" };
-/** Klasifikasi transaksi: pendapatan, PPN keluaran, refund (pengurang pendapatan), setoran PPN (bukan beban), pembelian aset (investasi), beban operasional. */
+/** Klasifikasi transaksi: pendapatan, PPN keluaran, refund (pengurang pendapatan), retur PPN (pengurang PPN keluaran), setoran PPN (bukan beban), pembelian aset (investasi), beban operasional. */
 export const kind = (t: { type: string; source: string }) =>
-  t.type === "income" ? (t.source === "rental_vat" ? "vatIn" : "revenue") : t.source === "refund" ? "refund" : t.source === "tax_vat" ? "vatOut" : t.source === "purchase" ? "capex" : "opex";
+  t.type === "income" ? (VAT_OUT.includes(t.source) ? "vatIn" : "revenue") : t.source === "refund" ? "refund" : t.source === "refund_vat" ? "vatRet" : t.source === "tax_vat" ? "vatOut" : t.source === "purchase" ? "capex" : "opex";
 export async function monthly(months: number) {
-  const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
+  const now = new Date(), cur = per(now), from = monthStart(cur, 1 - months);
   const txs = await prisma.transaction.findMany({ where: { ...OK, txDate: { gte: from, lte: now } } });
   const m: Record<string, any> = {};
-  for (let i = 0; i < months; i++) m[per(new Date(from.getFullYear(), from.getMonth() + i, 1))] = { revenue: 0, refund: 0, opex: 0, capex: 0, vatIn: 0, vatOut: 0, cashIn: 0, cashOut: 0 };
-  for (const t of txs) { const x = m[per(t.txDate)]; if (!x) continue; const a = Number(t.amount); x[kind(t)] += a; t.type === "income" ? (x.cashIn += a) : (x.cashOut += a); }
+  for (let i = 0; i < months; i++) m[per(monthStart(cur, i + 1 - months))] = { revenue: 0, refund: 0, opex: 0, capex: 0, vatIn: 0, vatOut: 0, cashIn: 0, cashOut: 0 };
+  for (const t of txs) { const x = m[per(t.txDate)]; if (!x) continue; const a = Number(t.amount), k = kind(t); k === "vatRet" ? (x.vatIn -= a) : (x[k] += a); t.type === "income" ? (x.cashIn += a) : (x.cashOut += a); }
   const out: any[] = Object.entries(m).map(([month, x]) => ({ month, ...x, recognized: x.revenue, profit: 0 }));
   // Pengakuan pendapatan bertahap: sewa bulanan diakui per bulan masa sewa, bukan sekaligus saat dibayar.
   const rental = txs.filter((t) => t.source === "rental" && t.refNo);
@@ -20,7 +21,7 @@ export async function monthly(months: number) {
     for (const t of rental) {
       const l = lm.get(t.refNo!); if (!l) continue; const a = Number(t.amount), o0 = idx.get(per(t.txDate)); if (o0) o0.recognized -= a;
       const n = Math.ceil(Math.max(1, Math.round((+l.expectedReturnDate - +l.startDate) / 86400000) + 1) / 30);
-      for (let i = 0; i < n; i++) { const o = idx.get(per(new Date(l.startDate.getFullYear(), l.startDate.getMonth() + i, 1))); if (o) o.recognized += a / n; }
+      for (let i = 0; i < n; i++) { const o = idx.get(per(monthStart(per(l.startDate), i))); if (o) o.recognized += a / n; }
     }
   }
   for (const o of out) { o.recognized = Math.round(o.recognized); o.profit = Math.round(o.recognized - o.refund - o.opex); }
@@ -28,7 +29,7 @@ export async function monthly(months: number) {
 }
 export async function assetRoi() {
   const [assets, txs] = await Promise.all([prisma.asset.findMany({ include: { category: true } }),
-    prisma.transaction.findMany({ where: { ...OK, assetId: { not: null }, source: { in: ["rental", "rental_ins", "fine", "refund", "maintenance"] } }, select: { assetId: true, source: true, amount: true } })]);
+    prisma.transaction.findMany({ where: { ...OK, assetId: { not: null }, source: { in: ["rental", "rental_ins", "fine", "damage", "refund", "maintenance"] } }, select: { assetId: true, source: true, amount: true } })]);
   const g = new Map<number, { rev: number; refund: number; maint: number }>();
   for (const t of txs) { const x = g.get(t.assetId!) ?? { rev: 0, refund: 0, maint: 0 }, a = Number(t.amount); if (t.source === "refund") x.refund += a; else if (t.source === "maintenance") x.maint += a; else x.rev += a; g.set(t.assetId!, x); }
   return assets.map((a) => {

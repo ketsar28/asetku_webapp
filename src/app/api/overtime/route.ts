@@ -19,8 +19,10 @@ export const POST = route(["employee"], async (s, req: Request) => {
   const activity = String(b.activity ?? "").trim(); need(activity.length >= 10, "Jelaskan kegiatan lembur (minimal 10 karakter)");
   need(typeof b.photoUrl === "string" && b.photoUrl.startsWith("/api/files/claims/"), "Unggah foto bukti kegiatan lembur");
   const dayType = b.dayType === "holiday" ? "holiday" : "workday";
+  // Tarif lembur bertingkat dihitung per hari, jadi hanya boleh satu pengajuan per tanggal (gabungkan jamnya).
   const same = await prisma.overtimeRequest.findMany({ where: { employeeId: e.id, workDate: day!, status: { in: ["pending", "approved"] } } });
   if (same.some((o) => overlap([o.startTime, o.endTime], [b.startTime, b.endTime]))) throw new ApiError(409, "Jam lembur ini bentrok dengan pengajuan lembur Anda yang lain pada tanggal yang sama");
+  if (same.length) throw new ApiError(409, "Anda sudah punya pengajuan lembur pada tanggal ini. Satu tanggal hanya boleh satu pengajuan: batalkan pengajuan lama (bila masih menunggu) lalu ajukan ulang dengan total jam digabung.");
   const amount = overtimePay(Number(e.baseSalary) + Number(e.allowance), hours, dayType);
   const r = await prisma.overtimeRequest.create({ data: { employeeId: e.id, workDate: day!, startTime: b.startTime, endTime: b.endTime, hours, dayType, activity: activity.slice(0, 1000), photoUrl: b.photoUrl, amount } });
   await notifyRoles(["admin"], "Pengajuan lembur baru", `${e.name} mengajukan lembur ${hours} jam pada ${b.workDate}. Mohon ditinjau.`, "/overtime");

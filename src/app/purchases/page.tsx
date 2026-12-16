@@ -1,19 +1,19 @@
 "use client";
+import { confirmDialog } from "../dialog";
 import { useEffect, useState } from "react";
-import { api, Badge, Empty, Field, Modal, PayFields, rp, tgl } from "../ui";
-const B = "btn !px-3 !py-1.5 !text-[13px]", G = "btn-ghost !px-2.5 !py-1.5 !text-[13px]", D = "btn-ghost btn-danger !px-2.5 !py-1.5 !text-[13px]";
+import { api, Badge, BTN_DANGER_SM as D, BTN_GHOST_SM as G, BTN_SM as B, Empty, Field, Modal, PayFields, rp, tgl } from "../ui";
 const TABS: [string, string][] = [["", "Semua"], ["pending", "Menunggu"], ["approved", "Disetujui"], ["completed", "Selesai"], ["rejected", "Ditolak"]];
 const sb = (n: React.ReactNode) => <span className="whitespace-nowrap">{n}</span>;
 export default function Purchases() {
   const [rows, setRows] = useState<any[]>([]); const [staff, setStaff] = useState(false); const [err, setErr] = useState("");
   const [filter, setFilter] = useState(""); const [dlg, setDlg] = useState<{ kind: "reject" | "handover"; g: any[] } | null>(null);
-  const [ver, setVer] = useState<any>(null); const [vnote, setVnote] = useState(""); const [openG, setOpenG] = useState<Record<string, boolean>>({});
+  const [ver, setVer] = useState<any>(null); const [vnote, setVnote] = useState(""); const [openG, setOpenG] = useState<Record<string, boolean>>({}); const [busy, setBusy] = useState(false);
   const load = () => api("/api/purchases").then(setRows).catch((e) => setErr(e.message));
   useEffect(() => { load(); api("/api/me").then((m) => setStaff(m.role !== "user")); }, []);
-  const run = (p: Promise<any>) => p.then(() => { setErr(""); load(); }).catch((x) => { setErr(x.message); load(); });
+  const run = (p: Promise<any>) => p.then(() => { setErr(""); load(); return true; }).catch((x) => { setErr(x.message); load(); return false; });
   const each = async (g: any[], fn: (r: any) => Promise<any>) => { for (const r of g) await fn(r); };
   const act = (g: any[], action: string) => run(each(g, (r) => api(`/api/purchases/${r.id}`, "POST", { action })));
-  const cancel = (g: any[]) => { if (confirm("Batalkan pesanan pembelian ini? Stok akan dikembalikan.")) run(each(g, (r) => api(`/api/purchases/${r.id}`, "DELETE"))); };
+  const cancel = async (g: any[]) => { if (await confirmDialog({ title: "Batalkan pesanan pembelian?", message: "Aset dilepas lagi supaya bisa dibeli orang lain. Kalau sudah dibayar, uangnya dikembalikan ke Saldo Dompet.", tone: "danger", confirmText: "Batalkan pesanan", cancelText: "Kembali" })) run(each(g, (r) => api(`/api/purchases/${r.id}`, "DELETE"))); };
   async function submitDlg(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.currentTarget)), d = dlg!;
     const list = d.g.filter((r) => (d.kind === "reject" ? ["pending", "approved"].includes(r.status) : r.status === "approved"));
@@ -21,7 +21,8 @@ export default function Purchases() {
   }
   const verify = (action: string) => {
     if (action === "refund" && !vnote.trim()) { setErr("Isi alasan penolakan pesanan terlebih dahulu."); return; }
-    return run(api(`/api/purchases/${ver.id}/verify`, "POST", { action, note: vnote })).then(() => { setVer(null); setVnote(""); });
+    setBusy(true); // modal tetap terbuka bila gagal agar pesan error terlihat
+    return run(api(`/api/purchases/${ver.id}/verify`, "POST", { action, note: vnote })).then((ok) => { if (ok) { setVer(null); setVnote(""); } }).finally(() => setBusy(false));
   };
   const tolak = (g: any[], verifying: any) => { if (verifying) { setErr('Pembayaran pembeli sedang diverifikasi. Pilih "Tolak pesanan & refund ke dompet" di jendela ini.'); setVer(verifying); } else setDlg({ kind: "reject", g }); };
   const shown = rows.filter((r) => !filter || r.status === filter);
@@ -40,7 +41,7 @@ export default function Purchases() {
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="card max-h-[75vh] overflow-auto p-0 shadow-sm">
         {groups.length === 0 ? <Empty text={staff ? "Belum ada pesanan pembelian." : "Belum ada pembelian. Pilih aset yang dijual di Katalog."} /> :
-        <table className="w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["No. pesanan", "Barang", ...(staff ? ["Pembeli"] : []), "Tanggal", "Status", "Total", "Pembayaran", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
+        <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["No. pesanan", "Barang", ...(staff ? ["Pembeli"] : []), "Tanggal", "Status", "Total", "Pembayaran", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{groups.map((g) => {
             const r0 = g[0], k = r0.groupNo ?? r0.orderNumber, isOpen = !!openG[k], many = g.length > 3, list = many && !isOpen ? g.slice(0, 3) : g;
             const sameSt = new Set(g.map((x) => x.status)).size === 1, samePay = new Set(g.map((x) => x.paymentStatus)).size === 1;
@@ -83,8 +84,8 @@ export default function Purchases() {
           {ver.proofUrl && <a href={ver.proofUrl} target="_blank" rel="noreferrer"><img src={ver.proofUrl} alt="Bukti pembayaran" className="max-h-80 w-full rounded-lg border object-contain" /></a>}
           {err && <p role="alert" className="rounded bg-red-50 p-2 text-red-700">{err}</p>}
           <Field l="Alasan / catatan (wajib untuk menolak pesanan)"><input className="inp" value={vnote} onChange={(e) => setVnote(e.target.value)} /></Field>
-          <div className="grid gap-2 sm:grid-cols-2"><button className="btn" onClick={() => verify("approve")}>Terima pembayaran</button><button className="btn-ghost btn-danger justify-center" onClick={() => verify("reject")}>Tolak bukti saja</button></div>
-          <button className="btn-ghost btn-danger w-full justify-center" onClick={() => verify("refund")}>Tolak pesanan & refund ke dompet</button>
+          <div className="grid gap-2 sm:grid-cols-2"><button className="btn" disabled={busy} onClick={() => verify("approve")}>Terima pembayaran</button><button className="btn-ghost btn-danger justify-center" disabled={busy} onClick={() => verify("reject")}>Tolak bukti saja</button></div>
+          <button className="btn-ghost btn-danger w-full justify-center" disabled={busy} onClick={() => verify("refund")}>Tolak pesanan & refund ke dompet</button>
           <p className="text-xs text-slate-500"><b>Tolak bukti saja</b>: bukti tidak valid, uang belum masuk. <b>Tolak pesanan & refund</b>: uang sudah masuk ke rekening, pesanan ditolak, dan saldo dikembalikan ke Dompet pembeli.</p>
         </div></Modal>}
     </div>

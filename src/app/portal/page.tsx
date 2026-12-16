@@ -15,7 +15,7 @@ export default function Portal() {
       <div className="rounded-2xl bg-ink p-6 text-white sm:p-8">
         <p className="text-sm text-white/70">Selamat datang,</p><h1 className="text-2xl font-extrabold sm:text-3xl">{me.name}</h1>
         <p className="mt-2 max-w-xl text-white/70">Sewa atau beli gedung, lapangan, kendaraan, dan perlengkapan dalam beberapa klik.</p>
-        <Link href="/catalog" className="mt-4 inline-block rounded-lg bg-[#00BF63] px-5 py-2.5 font-bold text-ink hover:bg-white">Sewa aset sekarang</Link>
+        <Link href="/catalog" className="mt-4 inline-block rounded-lg bg-leaf px-5 py-2.5 font-bold text-ink hover:bg-white">Sewa aset sekarang</Link>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{k.map(([l, v]) => <div key={l as string} className="card"><p className="text-sm text-slate-500">{l}</p><p className="mt-1 text-2xl font-extrabold">{v}</p></div>)}</div>
       <div className="grid gap-4 lg:grid-cols-2">

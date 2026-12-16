@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { activeSession } from "@/lib/api";
 import { due } from "@/lib/pricing";
-import { D, DT, RP, wib, xlsxResponse } from "@/lib/xlsx";
-const day = new Date().toISOString().slice(0, 10);
+import { D, RP, wib, xlsxResponse } from "@/lib/xlsx";
 export async function GET(req: Request) {
-  const s = await getSession(); const type = new URL(req.url).searchParams.get("type");
-  if (!s || s.role === "user" || (type === "employees" && s.role !== "admin")) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
+  const s = await activeSession(); const type = new URL(req.url).searchParams.get("type"); const day = new Date().toISOString().slice(0, 10);
+  if (!s || !["admin", "staff"].includes(s.role) || (type === "employees" && s.role !== "admin")) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   if (type === "loans") {
     const l = await prisma.loanRequest.findMany({ include: { asset: true, user: true }, orderBy: { createdAt: "desc" } });
     return xlsxResponse(`transaksi-sewa-${day}`, "Transaksi Sewa", [

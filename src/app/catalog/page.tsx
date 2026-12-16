@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Badge, Empty, Field, Modal, PayFields, parseSpecs, rp } from "../ui";
+import { api, Badge, Empty, Field, Modal, parseSpecs, rp } from "../ui";
 import { charges, saleCharges } from "@/lib/pricing";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 const unit = (a: any) => (a.rentalUnit === "month" ? "bulan" : "hari");

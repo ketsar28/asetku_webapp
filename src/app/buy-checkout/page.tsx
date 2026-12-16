@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, Badge, Empty, Field, UploadField, rp, tglWaktu } from "../ui";
 import { BANK_ACCOUNTS, WALLET_ACCOUNTS } from "@/lib/company";
-import { saleCharges } from "@/lib/pricing";
+import { saleCharges, PAY_HOURS } from "@/lib/pricing";
 const GATEWAY = false; // pembayaran online belum tersedia untuk pembelian; pakai transfer, QRIS, saldo dompet, atau tunai
 type M = { key: string; label: string; method: "transfer" | "qris" | "cash"; bank: string; kind: "bank" | "wallet" | "qris" | "card" | "paylater" | "cash" | "balance"; gateway?: boolean; acct?: { no: string; name: string } };
 const VA: [string, string][] = [["bca", "BCA"], ["bni", "BNI"], ["bri", "BRI"], ["permata", "Bank Permata"], ["mandiri", "Bank Mandiri"], ["cimb", "CIMB Niaga"]];
@@ -18,7 +18,7 @@ const GROUPS: { title: string; items: M[] }[] = [
   { title: "Bayar di Tempat", items: [{ key: "cash", label: "Tunai saat mengambil aset", method: "cash", bank: "", kind: "cash" }] },
 ];
 export default function BuyCheckout() {
-  const [w, setW] = useState<any>(null); const [pin, setPin] = useState(""); const [rows, setRows] = useState<any[]>([]); const [sel, setSel] = useState<M | null>(null); const [err, setErr] = useState(""); const [msg, setMsg] = useState("");
+  const [w, setW] = useState<any>(null); const [pin, setPin] = useState(""); const [rows, setRows] = useState<any[]>([]); const [sel, setSel] = useState<M | null>(null); const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
   const load = () => api(`/api/purchases${location.search}`).then(setRows).catch((e) => setErr(e.message));
   useEffect(() => { load(); api("/api/wallet").then(setW).catch(() => {}); }, []);
   const unpaid = rows.filter((r) => r.paymentStatus === "unpaid"), sum = (f: (r: any) => number) => unpaid.reduce((t, r) => t + f(r), 0);
@@ -26,22 +26,22 @@ export default function BuyCheckout() {
   const allPaid = rows.length > 0 && rows.every((r) => r.paymentStatus === "paid"), verifying = rows.some((r) => r.paymentStatus === "verifying");
   const pending = rows.some((r) => r.status === "pending"), rejected = rows.length > 0 && rows.every((r) => r.status === "rejected");
   const canPay = rows.length > 0 && !allPaid && !verifying && rows.every((r) => ["pending", "approved"].includes(r.status));
-  const deadline = canPay && rows[0] ? new Date(+new Date(rows[0].createdAt) + Number(process.env.NEXT_PUBLIC_PAY_DEADLINE_HOURS ?? 24) * 3600000) : null;
+  const deadline = canPay && rows[0] ? new Date(+new Date(rows[0].createdAt) + PAY_HOURS * 3600000) : null;
   const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => setMsg("Tersalin ke clipboard."));
-  const run = (p: Promise<any>, ok: string) => p.then(() => { setErr(""); setMsg(ok); load(); }).catch((x) => { setMsg(""); setErr(x.message); });
+  const run = (p: Promise<any>, ok: string) => p.then(() => { setErr(""); setMsg(ok); load(); return true; }).catch((x) => { setMsg(""); setErr(x.message); return false; });
   const save = (m: M) => run(api("/api/purchases/checkout", "POST", { purchaseId: rows[0].id, paymentMethod: m.method, bankName: m.bank }), "Pilihan pembayaran tersimpan.");
   const toggleIns = (v: boolean) => run(api("/api/purchases/checkout", "POST", { purchaseId: rows[0].id, insurance: v }), v ? "Asuransi barang ditambahkan." : "Asuransi barang dihapus.");
-  const payWallet = () => run(api("/api/purchases/wallet", "POST", { purchaseId: rows[0].id, pin }), "Pembayaran dengan saldo berhasil.").then(() => { setPin(""); setSel(null); api("/api/wallet").then(setW); });
+  const payWallet = () => { setBusy(true); run(api("/api/purchases/wallet", "POST", { purchaseId: rows[0].id, pin }), "Pembayaran dengan saldo berhasil.").then((ok) => { if (ok) { setPin(""); setSel(null); } api("/api/wallet").then(setW); }).finally(() => setBusy(false)); };
   function sendProof(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f: any = Object.fromEntries(new FormData(e.currentTarget));
     if (!f.proofUrl) { setErr("Bukti pembayaran wajib diunggah."); return; }
-    run(api(`/api/purchases/${rows[0].id}/proof`, "POST", { ...f, paymentMethod: sel!.method, bankName: sel!.bank }), "Bukti terkirim. Admin akan memverifikasi pembayaran Anda.").then(() => setSel(null));
+    run(api(`/api/purchases/${rows[0].id}/proof`, "POST", { ...f, paymentMethod: sel!.method, bankName: sel!.bank }), "Bukti terkirim. Admin akan memverifikasi pembayaran Anda.").then((ok) => ok && setSel(null));
   }
   if (!rows.length) return err ? <p role="alert" className="text-red-700">{err}</p> : <Empty text="Memuat pesanan…" />;
   return (
     <div className="space-y-4">
       <div><h1 className="text-2xl font-extrabold">Pembayaran</h1><p className="text-sm text-slate-500">Pembelian {rows[0].groupNo ?? rows[0].orderNumber} • {rows.length} aset</p></div>
-      {deadline && total > 0 && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-800">Batas pembayaran: <b>{tglWaktu(deadline.toISOString())}</b> (sisa sekitar {Math.max(0, Math.round((+deadline - Date.now()) / 3600000))} jam). Pesanan dengan metode non-tunai yang belum dibayar dibatalkan otomatis dan stok dikembalikan.</p>}
+      {deadline && total > 0 && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-800">Batas pembayaran: <b>{tglWaktu(deadline.toISOString())}</b> (sisa sekitar {Math.max(0, Math.round((+deadline - Date.now()) / 3600000))} jam). Pesanan yang belum dibayar (termasuk pilihan tunai) dibatalkan otomatis dan stok dikembalikan.</p>}
       {pending && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Pesanan menunggu persetujuan admin. Anda sudah bisa membayar sekarang. Jika pesanan ditolak, pembayaran dikembalikan (refund).</p>}
       {verifying && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-800">Bukti transfer sedang diverifikasi admin. Anda akan mendapat notifikasi.</p>}
       {allPaid && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Pembayaran lunas. Aset akan diserahkan oleh admin setelah pesanan disetujui.</p>}
@@ -65,8 +65,8 @@ export default function BuyCheckout() {
               {sel.kind === "balance" && <div className="space-y-3 text-sm"><p>Saldo Anda: <b className="text-moss">{rp(w?.balance ?? 0)}</b> • Tagihan: <b>{rp(total)}</b></p>
                 {!w?.hasPin ? <p className="rounded bg-amber-50 p-2 text-amber-800">Buat PIN dulu di menu <a className="font-bold underline" href="/wallet">Dompet</a>.</p>
                   : (w?.balance ?? 0) < total ? <p className="rounded bg-amber-50 p-2 text-amber-800">Saldo belum cukup untuk tagihan ini. Pilih metode lain.</p>
-                  : canPay && <><Field l="PIN Dompet (6 angka)" req><input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="inp tracking-[0.5em]" /></Field><button className="btn w-full" disabled={pin.length !== 6} onClick={payWallet}>Bayar dengan saldo</button></>}</div>}
-              {sel.kind === "cash" && <p className="text-sm">Bayar tunai kepada admin saat mengambil aset. Pembayaran dicatat otomatis saat serah terima.</p>}
+                  : canPay && <><Field l="PIN Dompet (6 angka)" req><input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="inp tracking-[0.5em]" /></Field><button className="btn w-full" disabled={pin.length !== 6 || busy} onClick={payWallet}>{busy ? "Memproses…" : "Bayar dengan saldo"}</button></>}</div>}
+              {sel.kind === "cash" && <p className="text-sm">Bayar tunai kepada admin saat mengambil aset, sebelum batas pembayaran. Pembayaran dicatat otomatis saat serah terima.</p>}
               {sel.acct && <div className="rounded-lg bg-paper p-3 text-sm"><p>Transfer ke {sel.bank}</p><p className="text-xl font-extrabold tracking-wide">{sel.acct.no}</p><p>a.n. {sel.acct.name}</p><button type="button" className="btn-ghost mt-2" onClick={() => copy(sel.acct!.no)}>Salin nomor</button></div>}
               {sel.key === "m-qris" && <div className="text-center"><img src="/qris.png" alt="Kode QRIS" className="mx-auto h-56 w-56 rounded-lg border object-contain" onError={(e) => (e.currentTarget.style.display = "none")} /><p className="text-xs text-slate-500">Letakkan gambar QRIS Anda di public/qris.png</p></div>}
               {(sel.acct || sel.key === "m-qris" || sel.gateway) && <p className="text-sm">Nominal: <b className="text-moss">{rp(total)}</b> <button type="button" className="ml-2 text-xs underline" onClick={() => copy(String(Math.round(total)))}>salin</button></p>}
@@ -74,7 +74,6 @@ export default function BuyCheckout() {
                 <Field l={sel.method === "qris" ? "Nama pengirim (opsional)" : "Nama pemilik rekening pengirim"} req={sel.method === "transfer"}><input name="accountName" className="inp" required={sel.method === "transfer"} /></Field>
                 <Field l={sel.method === "qris" ? "No. HP / rekening (opsional)" : "No. rekening pengirim"} req={sel.method === "transfer"}><input name="accountNo" inputMode="numeric" className="inp" required={sel.method === "transfer"} /></Field>
                 <UploadField kind="proofs" name="proofUrl" label="Foto / screenshot bukti pembayaran" required={true} /><button className="btn w-full">Kirim bukti pembayaran</button></form>}
-                            {!canPay && pending && <button className="btn w-full" onClick={() => save(sel)}>Simpan pilihan pembayaran</button>}
               {canPay && sel.kind === "cash" && <button className="btn w-full" onClick={() => save(sel)}>Pilih bayar tunai</button>}
             </div>}</>}
         </div>
