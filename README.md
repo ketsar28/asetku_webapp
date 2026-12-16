@@ -198,6 +198,7 @@ Panggil dengan header `Authorization: Bearer <CRON_SECRET>`:
 | `docs/panduan/03-Panduan-Presentasi-dan-Demo-UTS.pdf` | Checklist soal UTS, kerangka slide, naskah video, bahan pengujian, kendala, Q&A |
 | `docs/presentasi/UTS_PPPTIK_KEL07_IF701_ASETKU.pptx` / `.pdf` | Slide UTS 8 halaman (bisa diedit, ada catatan pembicara per slide). Tempel link YouTube di slide 8 sebelum dikumpulkan |
 | `docs/ERD.md`, `docs/USE-CASE-DAN-ALUR.md`, `docs/UJI-ALUR-DAN-UAT.md` | ERD, use case, skenario uji |
+| `docs/RENCANA-UAS-DAN-DEPLOYMENT.md` | Sisa pekerjaan UTS, rencana pengembangan sampai UAS, catatan audit yang ditunda, dan panduan deploy ke VPS (Nginx, PM2, HTTPS, cron, backup) |
 | `docs/catatan/penyesuaian-dari-dosen.txt` | Catatan revisi dari dosen dan ide fitur (dulu `penyesuaian.txt` di root) |
 
 PDF dibuat dari `docs/panduan/src/*.html`. Setelah mengedit, jalankan `node docs/panduan/build-pdf.mjs` (butuh Chrome atau Edge).
