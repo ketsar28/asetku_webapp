@@ -14,6 +14,7 @@ Next.js 14 (App Router) + TypeScript + Tailwind + Prisma + MySQL + JWT (cookie h
 8. [Fitur dan alur](#8-fitur-dan-alur)
 9. [Pengaturan lain (.env, email, cron, pemeriksaan)](#9-pengaturan-lain)
 10. [Dokumentasi tim & panduan presentasi](#10-dokumentasi-tim--panduan-presentasi)
+11. [Pembaruan terbaru (Desember 2026)](#11-pembaruan-terbaru-desember-2026)
 
 ---
 
@@ -46,7 +47,7 @@ Docker **tidak dipakai**. Catatan lengkap perangkat lunak ada di `docs/Catatan-P
 9. Isi data awal (akun, 470 aset, karyawan, dan lainnya): `npm run db:seed` (sekitar 30 detik)
 10. Jalankan: `npm run dev`, lalu buka http://localhost:3000
 
-Folder `uploads/` (bukti pembayaran, foto lembur, nota reimburse) dibuat otomatis. Foto aset bawaan sudah ada di `public/img`.
+Folder `uploads/` (bukti pembayaran, foto lembur, nota reimburse) dibuat otomatis. Foto aset bawaan (foto asli per jenis aset) sudah ada di `public/img/foto/`.
 
 ## 3. Akun untuk login
 ### Akun demo (password `Password123!`)
@@ -158,7 +159,7 @@ Menu **Laporan Keuangan** (admin dan keuangan): arus kas, analitik dan peringata
 |---|---|
 | `DATABASE_URL`, `JWT_SECRET`, `CRON_SECRET` | Wajib diisi (langkah 6 bagian 2) |
 | `FINE_PER_DAY` | Denda keterlambatan per hari (Rp) |
-| `PAY_DEADLINE_HOURS`, `NEXT_PUBLIC_PAY_DEADLINE_HOURS` | Batas jam pembayaran sebelum pesanan non-tunai dibatalkan otomatis |
+| `PAY_DEADLINE_HOURS`, `NEXT_PUBLIC_PAY_DEADLINE_HOURS` | Batas jam pembayaran (default 24). Pesanan sewa dan beli yang belum dibayar sampai batas ini dibatalkan otomatis, **termasuk yang tunai** |
 | `PAYMENT_MODE`, `NEXT_PUBLIC_ONLINE_PAYMENT`, `MIDTRANS_*` | Pembayaran online (nonaktif secara bawaan) |
 | `SMTP_*`, `MAIL_FROM`, `FONNTE_TOKEN` | Notifikasi email dan WhatsApp (opsional) |
 | `UPLOAD_DIR` | Folder unggahan (bawaan `uploads`) |
@@ -210,6 +211,27 @@ PDF dibuat dari `docs/panduan/src/*.html`. Setelah mengedit, jalankan `node docs
 | `src/app/nav.tsx`, `Sidebar.tsx` | Navigasi semua role. Sidebar admin/staf/keuangan bisa digeser lebarnya atau diciutkan (tombol di samping logo); di HP jadi laci. Penyewa & karyawan punya menu bawah di HP |
 
 Folder `.claude/skills/asetku/` berisi buku pegangan untuk Claude Code (arsitektur, alur, konvensi, jebakan). Anggota tim yang memakai Claude Code otomatis mendapat konteks proyek ini.
+
+## 11. Pembaruan terbaru (Desember 2026)
+Setelah `git pull`, jalankan **`npm install`**, **`npm run db:seed`** (sekali), lalu restart `npm run dev` dan tekan Ctrl+F5 di browser.
+
+**Tampilan**
+- Sidebar baru untuk admin, staf, dan keuangan: menu berkelompok dengan ikon, lebar bisa digeser dari tepi kanan, bisa diciutkan jadi ikon saja, dan menjadi laci di HP.
+- Penyewa dan karyawan punya menu bawah di HP. Tabel daftar (sewa, beli, aset, lembur, reimburse, akun, dan lainnya) tampil sebagai kartu di layar kecil.
+- Semua konfirmasi memakai pop-up seragam (`src/app/dialog.tsx`), bukan pop-up bawaan browser.
+- 470 aset memakai foto asli (47 foto CC0), dan logo AsetKu baru dipakai di aplikasi, ikon, kwitansi, dan slip gaji.
+
+**Perilaku yang berubah**
+- Satu pesanan aset untuk tanggal yang sama hanya bisa lolos satu kali, walaupun dikirim bersamaan.
+- Pembayaran, refund, gaji, lembur, dan reimburse hanya bisa diproses sekali, walaupun tombolnya diklik dua kali.
+- Pesanan yang dibayar setelah dibatalkan otomatis langsung dikembalikan ke Saldo Dompet penyewa.
+- Denda dan periode laporan dihitung dalam WIB. Mengembalikan aset tepat di hari jatuh tempo tidak didenda.
+- Lembur: satu pengajuan per tanggal kerja. Pesanan beli yang belum dibayar 24 jam ikut dibatalkan otomatis, termasuk yang tunai.
+- Akun karyawan dan keuangan tidak bisa lagi mengunduh export data penyewa. Login punya batas percobaan per akun.
+
+**Kode**
+- Next.js 14.2.35 (menambal CVE-2025-29927). Library `qrcode.react` yang tidak terpakai dihapus.
+- Helper bersama baru: `src/lib/loan.ts`, `period.ts`, `html.ts`, `uploads.ts`, `asset-photo.ts`. Detail konvensi ada di `.claude/skills/asetku/`.
 
 ---
 Dibuat oleh **Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, Handika Nur Ichsan**. Hak cipta (c) 2026 Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, Handika Nur Ichsan.
