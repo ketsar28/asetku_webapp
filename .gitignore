@@ -35,3 +35,6 @@ Thumbs.db
 
 # File kiriman anggota tim untuk referensi (bukan bagian aplikasi)
 teman/
+
+# Catatan kerja asisten AI (lokal saja, tidak ikut repo)
+.claude/
