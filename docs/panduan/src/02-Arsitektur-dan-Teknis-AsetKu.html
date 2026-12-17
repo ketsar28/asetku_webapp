@@ -5,123 +5,124 @@
   <div class="band">
     <span class="tag">PANDUAN TIM • 02</span>
     <h1>Arsitektur &amp; Teknis AsetKu</h1>
-    <p class="sub">Bekal kalau dosen nanya "ini dibangun pakai apa, datanya disimpan gimana, amannya di mana?" Bisa dijawab siapa aja di tim.</p>
+    <p class="sub">Ringkasan teknologi, arsitektur, pengelolaan data, dan keamanan AsetKu, sehingga setiap anggota tim dapat menjelaskan aspek teknis aplikasi secara konsisten.</p>
   </div>
   <div>
-    <p><b>Isi:</b> 1. Tech stack &nbsp;•&nbsp; 2. Arsitektur sistem &nbsp;•&nbsp; 3. Struktur folder &nbsp;•&nbsp; 4. Database &nbsp;•&nbsp; 5. Autentikasi &amp; RBAC &nbsp;•&nbsp; 6. Integritas data (anti dobel) &nbsp;•&nbsp; 7. Keamanan &nbsp;•&nbsp; 8. Cara install &amp; menjalankan &nbsp;•&nbsp; 9. Pengujian</p>
+    <p><b>Isi:</b> 1. Teknologi yang digunakan &nbsp;•&nbsp; 2. Arsitektur sistem &nbsp;•&nbsp; 3. Struktur folder &nbsp;•&nbsp; 4. Basis data &nbsp;•&nbsp; 5. Autentikasi &amp; hak akses &nbsp;•&nbsp; 6. Integritas data &nbsp;•&nbsp; 7. Keamanan &nbsp;•&nbsp; 8. Instalasi &amp; menjalankan aplikasi &nbsp;•&nbsp; 9. Pengujian</p>
     <p class="meta">Kelompok 07 PPPTIK UNSIA, IF701</p>
   </div>
 </section>
 
-<h2>1. Tech stack (dan kenapa pilih itu)</h2>
-<table><tr><th style="width:22%">Teknologi</th><th style="width:30%">Dipakai untuk</th><th>Alasan singkat</th></tr>
-<tr><td><b>Next.js 14</b> (App Router)</td><td>Frontend + backend API dalam satu project</td><td>Satu bahasa (TypeScript) dari tampilan sampai API, deploy gampang, routing berbasis folder.</td></tr>
-<tr><td><b>TypeScript</b></td><td>Seluruh kode</td><td>Salah ketik tipe ketahuan sebelum jalan (<code>npm run typecheck</code>).</td></tr>
-<tr><td><b>Tailwind CSS</b></td><td>Styling</td><td>Cepat, konsisten, responsif (enak di HP, bisa dipasang sebagai PWA).</td></tr>
-<tr><td><b>Prisma ORM</b></td><td>Akses database</td><td>Skema jelas di satu file, query aman dari SQL injection, migrasi terkontrol.</td></tr>
-<tr><td><b>MySQL</b> (via Laragon)</td><td>Database</td><td>Familiar, gratis, mendukung transaksi &amp; penguncian baris.</td></tr>
-<tr><td><b>JWT + cookie httpOnly</b></td><td>Login</td><td>Token tidak bisa dibaca JavaScript (aman dari XSS), berlaku 8 jam.</td></tr>
-<tr><td><b>bcrypt</b></td><td>Hash password &amp; PIN</td><td>Password tidak pernah disimpan dalam bentuk asli.</td></tr>
-<tr><td>exceljs, recharts</td><td>Ekspor Excel, grafik</td><td>Laporan keuangan bisa diunduh dan divisualisasikan.</td></tr>
-<tr><td>Nodemailer, Fonnte, Midtrans</td><td>Email, WhatsApp, payment gateway</td><td>Semuanya <b>opsional</b>: kalau tidak dikonfigurasi, aplikasi tetap jalan normal.</td></tr>
+<h2>1. Teknologi yang digunakan</h2>
+<table><tr><th style="width:22%">Teknologi</th><th style="width:30%">Fungsi</th><th>Alasan pemilihan</th></tr>
+<tr><td><b>Next.js 14</b> (App Router)</td><td>Antarmuka dan API dalam satu proyek</td><td>Satu bahasa (TypeScript) dari tampilan hingga server, struktur halaman berbasis folder, dan mudah dipublikasikan.</td></tr>
+<tr><td><b>TypeScript</b></td><td>Seluruh kode</td><td>Kesalahan tipe data terdeteksi sebelum aplikasi dijalankan.</td></tr>
+<tr><td><b>Tailwind CSS</b></td><td>Tampilan</td><td>Konsisten, responsif di perangkat seluler, dan dapat dipasang sebagai PWA.</td></tr>
+<tr><td><b>Prisma ORM</b></td><td>Akses basis data</td><td>Skema terdokumentasi dalam satu file, kueri aman dari SQL injection, dan perubahan skema terkontrol.</td></tr>
+<tr><td><b>MySQL</b></td><td>Basis data</td><td>Banyak digunakan, gratis, serta mendukung transaksi dan penguncian baris.</td></tr>
+<tr><td><b>JWT + cookie httpOnly</b></td><td>Sesi login</td><td>Token tidak dapat dibaca oleh skrip di browser dan berlaku 8 jam.</td></tr>
+<tr><td><b>bcrypt</b></td><td>Enkripsi kata sandi &amp; PIN</td><td>Kata sandi tidak pernah disimpan dalam bentuk aslinya.</td></tr>
+<tr><td>exceljs, recharts</td><td>Ekspor Excel, grafik</td><td>Laporan keuangan dapat diunduh dan divisualisasikan.</td></tr>
+<tr><td>Nodemailer, Fonnte, Midtrans</td><td>Email, WhatsApp, pembayaran online</td><td>Bersifat <b>opsional</b>; aplikasi tetap berjalan normal tanpa konfigurasi ini.</td></tr>
 </table>
 
 <h2>2. Arsitektur sistem</h2>
 <div class="flow">
-  <div class="step"><b>Browser / HP</b><small>Halaman React ("use client"), PWA</small></div><div class="arr">→</div>
-  <div class="step"><b>Middleware</b><small>Cek login &amp; peran sebelum halaman dibuka</small></div><div class="arr">→</div>
-  <div class="step"><b>API Routes</b><small>±70 endpoint <code>/api/...</code>, dibungkus <code>route()</code></small></div><div class="arr">→</div>
-  <div class="step"><b>Library bisnis</b><small><code>src/lib</code>: harga, keuangan, dompet, pajak, gaji</small></div><div class="arr">→</div>
+  <div class="step"><b>Browser / Ponsel</b><small>Halaman React, dapat dipasang sebagai PWA</small></div><div class="arr">→</div>
+  <div class="step"><b>Middleware</b><small>Memeriksa login &amp; peran sebelum halaman dibuka</small></div><div class="arr">→</div>
+  <div class="step"><b>API</b><small>±70 endpoint <code>/api/...</code> dengan pemeriksaan akses seragam</small></div><div class="arr">→</div>
+  <div class="step"><b>Logika bisnis</b><small><code>src/lib</code>: harga, keuangan, dompet, pajak, gaji</small></div><div class="arr">→</div>
   <div class="step end"><b>Prisma → MySQL</b><small>22 tabel, transaksi atomik</small></div>
 </div>
-<p>Pola yang dipakai: <b>monolit modular</b>. Satu aplikasi, tapi logika bisnis dipisah ke <code>src/lib</code> supaya bisa dipakai ulang (misalnya rumus PPN dipakai oleh sewa, jual, laporan, dan rekap pajak dari satu sumber yang sama).</p>
-<div class="box tip"><b>Integrasi luar (semua opsional)</b>Email (SMTP) &amp; WhatsApp (Fonnte) untuk notifikasi, Midtrans untuk bayar online, dan <i>cron</i> (penjadwal) yang memanggil <code>/api/cron/*</code> tiap hari / tiap tanggal 1 untuk pengingat, pembatalan otomatis, deteksi anomali, dan laporan bulanan.</div>
+<p>AsetKu menggunakan pola <b>monolit modular</b>: satu aplikasi, dengan logika bisnis dipisahkan ke <code>src/lib</code> agar dapat digunakan ulang. Sebagai contoh, rumus PPN yang sama dipakai oleh fitur sewa, penjualan, laporan, dan rekap pajak.</p>
+<div class="box tip"><b>Integrasi eksternal (opsional)</b>Email (SMTP) dan WhatsApp (Fonnte) untuk notifikasi, Midtrans untuk pembayaran online, serta penjadwal otomatis (<i>cron</i>) untuk pengingat, pembatalan otomatis, deteksi anomali, dan laporan bulanan.</div>
 
 <h2>3. Struktur folder</h2>
 <pre>asetku_webapp/
-├─ prisma/schema.prisma     ← desain database (22 model)
+├─ prisma/schema.prisma     ← rancangan basis data (22 model)
 ├─ prisma/seed.ts           ← data demo (470 aset, 26 karyawan, akun demo)
-├─ src/middleware.ts        ← satpam halaman (cek login &amp; peran)
-├─ src/lib/                 ← otak bisnis: api.ts, auth.ts, pricing.ts, finance.ts,
+├─ src/middleware.ts        ← pemeriksaan login &amp; peran untuk halaman
+├─ src/lib/                 ← logika bisnis: api.ts, auth.ts, pricing.ts, finance.ts,
 │                             wallet.ts, loan.ts, purchase.ts, tax.ts, payroll.ts, ...
-├─ src/app/&lt;halaman&gt;/page.tsx   ← tampilan (katalog, loans, finance, payroll, ...)
+├─ src/app/&lt;halaman&gt;/page.tsx   ← tampilan (katalog, sewa, keuangan, gaji, ...)
 ├─ src/app/api/**/route.ts      ← endpoint API
-├─ scripts/                 ← verify, backup database
-└─ docs/                    ← proposal, ERD, use case, UAT, panduan tim (PDF ini)</pre>
+├─ public/brand, public/img     ← logo dan foto aset
+├─ scripts/                 ← pemeriksaan kode, cadangan basis data
+└─ docs/                    ← proposal, ERD, use case, UAT, presentasi, panduan tim</pre>
 
-<h2 class="pb">4. Database (22 tabel)</h2>
+<h2 class="pb">4. Basis data (22 tabel)</h2>
 <table><tr><th style="width:24%">Kelompok</th><th>Tabel</th></tr>
 <tr><td>Pengguna</td><td><code>users</code> (termasuk saldo dompet &amp; PIN), <code>departments</code>, <code>password_resets</code>, <code>notifications</code></td></tr>
 <tr><td>Aset</td><td><code>assets</code>, <code>categories</code>, <code>asset_logs</code> (riwayat), <code>maintenance_records</code>, <code>stock_opnames</code>, <code>stock_opname_items</code></td></tr>
-<tr><td>Transaksi bisnis</td><td><code>loan_requests</code> (sewa), <code>purchases</code> (beli), <code>wallet_transactions</code> (mutasi dompet)</td></tr>
+<tr><td>Transaksi bisnis</td><td><code>loan_requests</code> (sewa), <code>purchases</code> (pembelian), <code>wallet_transactions</code> (mutasi dompet)</td></tr>
 <tr><td>Keuangan</td><td><code>transactions</code> (buku kas), <code>period_closes</code> (tutup buku), <code>budgets</code>, <code>reconciliations</code>, <code>audit_logs</code></td></tr>
-<tr><td>HR</td><td><code>employees</code>, <code>payrolls</code>, <code>overtime_requests</code>, <code>reimbursements</code></td></tr>
+<tr><td>SDM</td><td><code>employees</code>, <code>payrolls</code>, <code>overtime_requests</code>, <code>reimbursements</code></td></tr>
 </table>
-<h3>Keputusan desain yang bisa dibanggakan</h3>
+<h3>Keputusan desain utama</h3>
 <ul>
-  <li><b>Uang pakai DECIMAL(14,2)</b>, bukan float, jadi nggak ada error pembulatan ala 0,1 + 0,2.</li>
-  <li><b>Buku kas tidak punya foreign key ke aset/pesanan</b> (cuma <code>asset_id</code> &amp; <code>ref_no</code>), supaya riwayat keuangan tidak ikut hilang kalau data operasional berubah.</li>
-  <li><b>Tidak ada hapus permanen</b> di data penting: aset dihapus = status "Dihapus"; transaksi dibatalkan = di-<i>void</i> dengan alasan.</li>
-  <li><b>Satu pesanan = satu aset</b>, dikelompokkan pakai <code>group_no</code>. Jadi keranjang isi 5 aset bisa disetujui/ditolak per aset.</li>
-  <li><b>Index</b> di kolom yang sering dicari (status, tanggal, user) supaya cepat walau datanya ratusan/ribuan.</li>
+  <li><b>Nilai uang menggunakan tipe DECIMAL(14,2)</b>, bukan bilangan pecahan biasa, sehingga bebas dari kesalahan pembulatan.</li>
+  <li><b>Buku kas tidak terikat langsung ke data aset atau pesanan</b>, sehingga riwayat keuangan tetap utuh meskipun data operasional berubah.</li>
+  <li><b>Data penting tidak dihapus permanen</b>: aset yang dihapus hanya berubah status, dan transaksi yang dibatalkan ditandai beserta alasannya.</li>
+  <li><b>Satu pesanan untuk satu aset</b>, dikelompokkan per keranjang, sehingga setiap aset dalam satu keranjang dapat disetujui atau ditolak secara terpisah.</li>
+  <li><b>Indeks</b> pada kolom yang sering dicari (status, tanggal, pengguna) agar pencarian tetap cepat ketika data bertambah.</li>
 </ul>
-<p class="muted">Diagram ERD lengkap: <code>docs/ERD.md</code> (buka di GitHub / VS Code dengan ekstensi Mermaid).</p>
+<p class="muted">Diagram ERD lengkap tersedia di <code>docs/ERD.md</code> (dapat dibuka di GitHub atau VS Code dengan ekstensi Mermaid).</p>
 
-<h2>5. Autentikasi &amp; RBAC</h2>
+<h2>5. Autentikasi &amp; hak akses</h2>
 <ol>
-  <li>Login → server cek email + password (bcrypt) → buat <b>JWT</b> berisi id, peran, nama → disimpan di cookie <code>token</code> (httpOnly, 8 jam).</li>
-  <li>Buka halaman → <b>middleware</b> baca token, arahkan ke halaman yang sesuai peran (misal karyawan selalu ke Input Lembur).</li>
-  <li>Panggil API → fungsi <code>route(["admin","staff"], ...)</code> cek token, lalu <b>cek ulang ke database</b>: akun masih aktif? perannya masih sama? Jadi akun yang dinonaktifkan langsung kehilangan akses walau tokennya belum kadaluarsa.</li>
-  <li>Data selalu dibatasi pemiliknya: penyewa hanya lihat pesanannya sendiri, karyawan hanya lembur/reimburse miliknya.</li>
+  <li>Saat login, server memverifikasi email dan kata sandi, lalu menerbitkan <b>token JWT</b> berisi identitas dan peran pengguna yang disimpan di cookie aman selama 8 jam.</li>
+  <li>Saat halaman dibuka, <b>middleware</b> membaca token dan mengarahkan pengguna ke halaman sesuai perannya.</li>
+  <li>Setiap permintaan API <b>diperiksa ulang ke basis data</b>: apakah akun masih aktif dan perannya tidak berubah. Akun yang dinonaktifkan langsung kehilangan akses meskipun tokennya belum kedaluwarsa.</li>
+  <li>Data selalu dibatasi sesuai pemiliknya: penyewa hanya melihat pesanannya sendiri, dan karyawan hanya melihat pengajuan miliknya.</li>
 </ol>
-<div class="box tip"><b>Lupa password</b>Token acak 32 byte, yang disimpan di database cuma hash-nya (SHA-256), berlaku 1 jam, sekali pakai. Tanpa SMTP, link reset dicetak di terminal (mode pengembangan).</div>
+<div class="box tip"><b>Pemulihan kata sandi</b>Tautan reset menggunakan token acak yang disimpan dalam bentuk terenkripsi, berlaku 1 jam, dan hanya dapat digunakan sekali. Tanpa konfigurasi email, tautan ditampilkan di terminal untuk keperluan pengembangan.</div>
 
-<h2 class="pb">6. Integritas data: anti dobel &amp; anti bentrok</h2>
-<p>Ini bagian paling "teknis banget" dan bagus buat ditunjukkan ke dosen. Masalahnya: kalau 2 orang klik di detik yang sama, atau 1 orang dobel klik, bisa terjadi <b>race condition</b>.</p>
-<table><tr><th style="width:30%">Risiko</th><th>Solusi di AsetKu</th></tr>
-<tr><td>2 penyewa pesan aset &amp; tanggal yang sama bersamaan</td><td>Baris aset <b>dikunci</b> (<code>SELECT ... FOR UPDATE</code>) sebelum cek jadwal. Request kedua menunggu, lalu ditolak karena bentrok. <i>Sudah diuji: 4 request bersamaan → hanya 1 yang berhasil.</i></td></tr>
-<tr><td>Dobel klik "Bayar pakai saldo"</td><td>Tagihan "diklaim" secara atomik (<code>unpaid → paid</code>); request kedua gagal, saldo hanya terpotong sekali.</td></tr>
-<tr><td>Refund diproses dua kali</td><td>Refund hanya jalan kalau status masih "Lunas", diubah ke "Refund selesai" di langkah yang sama.</td></tr>
-<tr><td>Saldo dompet minus</td><td>Saldo diubah dengan <code>increment</code> atomik lalu dicek &ge; 0; kalau minus, seluruh transaksi dibatalkan.</td></tr>
-<tr><td>Tebak PIN pakai banyak request paralel</td><td>Setiap percobaan dicatat dulu sebelum dicek; 5x salah → kunci 15 menit.</td></tr>
-<tr><td>Data bulan yang sudah tutup buku diubah</td><td>Ditolak oleh <i>middleware Prisma</i> di level database (berlaku untuk semua fitur, bukan cuma di satu halaman).</td></tr>
-<tr><td>Nomor pesanan kembar</td><td>Nomor = waktu + 4 karakter acak (<code>LN-MXPT0EDY13AD</code>).</td></tr>
+<h2 class="pb">6. Integritas data</h2>
+<p>Ketika beberapa pengguna melakukan aksi yang sama secara bersamaan, atau satu pengguna menekan tombol dua kali, data berisiko tercatat ganda (<b>race condition</b>). AsetKu menangani risiko tersebut sebagai berikut:</p>
+<table><tr><th style="width:30%">Risiko</th><th>Penanganan</th></tr>
+<tr><td>Dua penyewa memesan aset dan tanggal yang sama secara bersamaan</td><td>Data aset <b>dikunci</b> sementara selama pemeriksaan jadwal, sehingga permintaan kedua menunggu lalu ditolak. <i>Telah diuji: dari 4 permintaan bersamaan, hanya 1 yang diterima.</i></td></tr>
+<tr><td>Tombol bayar dengan saldo ditekan dua kali</td><td>Status tagihan diubah dalam satu langkah atomik, sehingga saldo hanya terpotong sekali.</td></tr>
+<tr><td>Pengembalian dana diproses dua kali</td><td>Pengembalian dana hanya berjalan bila status masih "Lunas" dan langsung diubah dalam langkah yang sama.</td></tr>
+<tr><td>Saldo dompet bernilai negatif</td><td>Saldo diperbarui secara atomik dan diperiksa; bila hasilnya negatif, seluruh transaksi dibatalkan.</td></tr>
+<tr><td>Upaya menebak PIN dengan banyak permintaan sekaligus</td><td>Setiap percobaan dicatat sebelum diperiksa; lima kali salah mengunci dompet selama 15 menit.</td></tr>
+<tr><td>Perubahan data pada periode yang sudah ditutup</td><td>Ditolak di lapisan akses basis data, sehingga berlaku untuk seluruh fitur.</td></tr>
+<tr><td>Nomor pesanan ganda</td><td>Nomor disusun dari waktu dan karakter acak (contoh <code>LN-MXPT0EDY13AD</code>).</td></tr>
 </table>
-<div class="box warn"><b>Semua operasi uang pakai transaksi database</b>Contoh refund: tambah saldo dompet + catat baris kas "Refund" + ubah status pesanan. Kalau satu langkah gagal, semuanya dibatalkan (nggak ada kondisi setengah jadi).</div>
+<div class="box warn"><b>Seluruh operasi keuangan menggunakan transaksi basis data</b>Contoh pada pengembalian dana: penambahan saldo, pencatatan di buku kas, dan perubahan status pesanan dilakukan sebagai satu kesatuan. Jika salah satu langkah gagal, seluruhnya dibatalkan sehingga tidak ada data yang tercatat sebagian.</div>
 
 <h2>7. Keamanan</h2>
 <ul>
-  <li>Password &amp; PIN di-hash bcrypt; login dibatasi percobaannya (per akun dan per IP).</li>
-  <li>Upload file: hanya gambar JPG/PNG/WEBP (dicek dari isi file, bukan nama), maks 3 MB, nama file diganti UUID acak, disajikan lewat API yang cek hak akses (bukti bayar hanya bisa dilihat pemiliknya &amp; petugas).</li>
-  <li>Header keamanan: <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>, <code>Referrer-Policy</code>, <code>Permissions-Policy</code>.</li>
-  <li>Next.js sudah di-update ke 14.2.35 (menutup celah <i>middleware bypass</i> CVE-2025-29927).</li>
-  <li>Rahasia (password database, JWT secret, SMTP) hanya di file <code>.env</code> yang tidak ikut ke GitHub.</li>
-  <li>Endpoint cron dilindungi <code>CRON_SECRET</code>; webhook Midtrans diverifikasi tanda tangan SHA-512.</li>
+  <li>Kata sandi dan PIN dienkripsi dengan bcrypt; jumlah percobaan login dibatasi per akun dan per alamat IP.</li>
+  <li>Unggahan file hanya menerima gambar JPG/PNG/WEBP (diperiksa dari isi file), maksimal 3 MB, diberi nama acak, dan hanya dapat diakses oleh pemilik serta petugas yang berwenang.</li>
+  <li>Header keamanan standar diterapkan pada setiap respons.</li>
+  <li>Framework diperbarui ke Next.js 14.2.35 untuk menutup celah keamanan yang telah dipublikasikan (CVE-2025-29927).</li>
+  <li>Informasi rahasia (kredensial basis data, kunci token, konfigurasi email) hanya disimpan di file <code>.env</code> yang tidak diunggah ke GitHub.</li>
+  <li>Penjadwal otomatis dilindungi kunci rahasia, dan notifikasi dari Midtrans diverifikasi dengan tanda tangan digital.</li>
 </ul>
 
-<h2 class="pb">8. Cara install &amp; menjalankan</h2>
+<h2 class="pb">8. Instalasi &amp; menjalankan aplikasi</h2>
 <table><tr><th style="width:6%">#</th><th>Langkah</th></tr>
-<tr><td>1</td><td>Pasang <b>Laragon</b> (MySQL), <b>Node.js 20+</b>, <b>VS Code</b>.</td></tr>
-<tr><td>2</td><td>Laragon → Start All. Buat database kosong <code>asset_db</code> (HeidiSQL / phpMyAdmin).</td></tr>
-<tr><td>3</td><td>Di folder project: <code>copy .env.example .env</code>, lalu isi <code>DATABASE_URL</code> (Laragon default: <code>mysql://root:@localhost:3306/asset_db</code>), <code>JWT_SECRET</code> (acak &ge; 32 karakter), <code>CRON_SECRET</code>.</td></tr>
+<tr><td>1</td><td>Pasang <b>Laragon</b> (MySQL), <b>Node.js 20+</b>, dan <b>VS Code</b>.</td></tr>
+<tr><td>2</td><td>Jalankan Laragon (Start All), lalu buat basis data kosong <code>asset_db</code> melalui HeidiSQL atau phpMyAdmin.</td></tr>
+<tr><td>3</td><td>Di folder proyek, salin <code>.env.example</code> menjadi <code>.env</code>, lalu isi <code>DATABASE_URL</code>, <code>JWT_SECRET</code> (acak, minimal 32 karakter), dan <code>CRON_SECRET</code>.</td></tr>
 <tr><td>4</td><td><code>npm install</code></td></tr>
-<tr><td>5</td><td><code>npx prisma db push</code> (bikin tabel)</td></tr>
-<tr><td>6</td><td><code>npm run db:seed</code> (isi data demo, ±30 detik)</td></tr>
-<tr><td>7</td><td><code>npm run dev</code> → buka <b>http://localhost:3000</b></td></tr>
+<tr><td>5</td><td><code>npx prisma db push</code> (membuat tabel)</td></tr>
+<tr><td>6</td><td><code>npm run db:seed</code> (mengisi data demo, sekitar 30 detik)</td></tr>
+<tr><td>7</td><td><code>npm run dev</code>, lalu buka <b>http://localhost:3000</b></td></tr>
 </table>
-<div class="box bad"><b>Error yang paling sering</b>
-<code>Authentication failed</code> → password MySQL di <code>DATABASE_URL</code> salah (coba <code>root:@</code> atau <code>root:root</code>) •
-<code>Unknown database</code> → database belum dibuat •
-<code>Environment variable not found: DATABASE_URL</code> → file <code>.env</code> belum ada, atau seed dijalankan tanpa <code>npm run db:seed</code> •
-<code>EPERM</code> saat install → stop dulu <code>npm run dev</code>.</div>
+<div class="box bad"><b>Kendala yang umum terjadi</b>
+<code>Authentication failed</code>: kata sandi MySQL di <code>DATABASE_URL</code> tidak sesuai •
+<code>Unknown database</code>: basis data belum dibuat •
+<code>Environment variable not found: DATABASE_URL</code>: file <code>.env</code> belum tersedia, atau seed tidak dijalankan melalui <code>npm run db:seed</code> •
+<code>EPERM</code> saat instalasi: hentikan <code>npm run dev</code> terlebih dahulu.</div>
 
 <h2>9. Pengujian</h2>
 <table><tr><th style="width:30%">Jenis</th><th>Cara</th></tr>
-<tr><td>Cek struktur kode</td><td><code>npm run verify</code>: impor/ekspor, nama model, handler API (146 file).</td></tr>
-<tr><td>Cek tipe</td><td><code>npm run typecheck</code> (TypeScript strict).</td></tr>
-<tr><td>Build produksi</td><td><code>npm run check</code> = verify + typecheck + build.</td></tr>
-<tr><td>Uji fungsi (API)</td><td>Login via <code>POST /api/auth/login</code>, lalu panggil endpoint (curl / Postman). Contoh: uji login valid &amp; salah, uji bentrok jadwal bersamaan, uji alur setujui → serahkan → kembalikan.</td></tr>
-<tr><td>Skenario UAT</td><td><code>docs/UJI-ALUR-DAN-UAT.md</code> berisi skenario per peran.</td></tr>
+<tr><td>Pemeriksaan struktur kode</td><td><code>npm run verify</code>: memeriksa impor, ekspor, nama model, dan handler API (153 file).</td></tr>
+<tr><td>Pemeriksaan tipe</td><td><code>npm run typecheck</code> (TypeScript mode ketat).</td></tr>
+<tr><td>Build produksi</td><td><code>npm run check</code>: gabungan verify, typecheck, dan build.</td></tr>
+<tr><td>Uji fungsi</td><td>Pengujian melalui browser maupun permintaan langsung ke API, misalnya login valid dan tidak valid, pemesanan bersamaan, serta alur persetujuan hingga pengembalian.</td></tr>
+<tr><td>Skenario UAT</td><td>Tersedia di <code>docs/UJI-ALUR-DAN-UAT.md</code>, disusun per peran pengguna.</td></tr>
 </table>
-<footer class="end">AsetKu • Panduan Tim 02 • Disusun dari kode sumber aplikasi.</footer>
+<footer class="end">AsetKu • Panduan Tim 02 • Disusun berdasarkan kode sumber aplikasi.</footer>
 </body></html>
