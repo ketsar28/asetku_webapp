@@ -24,7 +24,7 @@ export const POST = route(["admin"], async (s, req: Request, { params }: { param
 ## Menambah halaman
 1. `src/app/<path>/page.tsx` dengan `"use client"`, ambil data `api("/api/...")`, pakai komponen `Badge/Modal/Field/Empty` dari `../ui`.
 2. Tambahkan prefix ke `config.matcher` dan aturan role di `src/middleware.ts`.
-3. Tambahkan menu: `Sidebar.tsx` (admin/staff/finance), `TenantNav.tsx` (user), `EmployeeNav.tsx` (employee).
+3. Tambahkan menu di `groups()` pada `Sidebar.tsx` (satu sidebar untuk semua peran).
 4. Tombol aksi yang memanggil API ubah status/uang: beri state `busy` dan `disabled` supaya tidak dobel klik.
 
 ## Menambah kolom / tabel

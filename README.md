@@ -198,6 +198,7 @@ Panggil dengan header `Authorization: Bearer <CRON_SECRET>`:
 | `docs/panduan/03-Panduan-Presentasi-dan-Demo-UTS.pdf` | Checklist soal UTS, kerangka slide, naskah video, bahan pengujian, kendala, Q&A |
 | `docs/presentasi/UTS_PPPTIK_KEL07_IF701_ASETKU.pptx` / `.pdf` | Slide UTS 8 halaman (bisa diedit, ada catatan pembicara per slide). Tempel link YouTube di slide 8 sebelum dikumpulkan |
 | `docs/ERD.md`, `docs/USE-CASE-DAN-ALUR.md`, `docs/UJI-ALUR-DAN-UAT.md` | ERD, use case, skenario uji |
+| `docs/RENCANA-UAS-DAN-DEPLOYMENT.md` | Sisa pekerjaan UTS, rencana pengembangan sampai UAS, catatan audit yang ditunda, dan panduan deploy ke VPS (Nginx, PM2, HTTPS, cron, backup) |
 | `docs/catatan/penyesuaian-dari-dosen.txt` | Catatan revisi dari dosen dan ide fitur (dulu `penyesuaian.txt` di root) |
 
 PDF dibuat dari `docs/panduan/src/*.html`. Setelah mengedit, jalankan `node docs/panduan/build-pdf.mjs` (butuh Chrome atau Edge).
@@ -208,7 +209,7 @@ PDF dibuat dari `docs/panduan/src/*.html`. Setelah mengedit, jalankan `node docs
 | `public/img/foto/` | 47 foto asli, satu per jenis aset (CC0 / public domain, sumber di `SUMBER.md`). Aset baru tanpa foto otomatis memakai foto jenisnya (`src/lib/asset-photo.ts`) |
 | `public/brand/` | Logo AsetKu: `asetku-mark.svg` (ikon), `asetku-logo.png`, `asetku-logo-white.png` (untuk latar gelap/slide) |
 | `src/app/dialog.tsx` | Pop-up seragam: `confirmDialog`, `promptDialog`, `alertDialog`, `toast`. **Jangan pakai `confirm()`/`alert()`/`prompt()` bawaan browser** |
-| `src/app/nav.tsx`, `Sidebar.tsx` | Navigasi semua role. Sidebar admin/staf/keuangan bisa digeser lebarnya atau diciutkan (tombol di samping logo); di HP jadi laci. Penyewa & karyawan punya menu bawah di HP |
+| `src/app/nav.tsx`, `Sidebar.tsx` | Navigasi semua role dalam satu sidebar (menu per peran di `groups()`). Lebarnya bisa digeser atau diciutkan (tombol di samping logo); di HP jadi laci |
 
 Folder `.claude/skills/asetku/` berisi buku pegangan untuk Claude Code (arsitektur, alur, konvensi, jebakan). Anggota tim yang memakai Claude Code otomatis mendapat konteks proyek ini.
 
@@ -217,7 +218,7 @@ Setelah `git pull`, jalankan **`npm install`**, **`npm run db:seed`** (sekali), 
 
 **Tampilan**
 - Sidebar baru untuk admin, staf, dan keuangan: menu berkelompok dengan ikon, lebar bisa digeser dari tepi kanan, bisa diciutkan jadi ikon saja, dan menjadi laci di HP.
-- Penyewa dan karyawan punya menu bawah di HP. Tabel daftar (sewa, beli, aset, lembur, reimburse, akun, dan lainnya) tampil sebagai kartu di layar kecil.
+- Semua peran, termasuk penyewa dan karyawan, memakai sidebar yang sama seperti dashboard admin. Tabel daftar (sewa, beli, aset, lembur, reimburse, akun, dan lainnya) tampil sebagai kartu di layar kecil.
 - Semua konfirmasi memakai pop-up seragam (`src/app/dialog.tsx`), bukan pop-up bawaan browser.
 - 470 aset memakai foto asli (47 foto CC0), dan logo AsetKu baru dipakai di aplikasi, ikon, kwitansi, dan slip gaji.
 

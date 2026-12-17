@@ -5,152 +5,152 @@
   <div class="band">
     <span class="tag">PANDUAN TIM • 01</span>
     <h1>Proses Bisnis &amp; Alur AsetKu</h1>
-    <p class="sub">Biar semua anggota tim paham "aplikasi ini ngapain, buat siapa, dan uangnya ngalir ke mana" sebelum presentasi.</p>
+    <p class="sub">Gambaran menyeluruh mengenai tujuan aplikasi, pengguna yang dilayani, serta alur operasional dan keuangan AsetKu sebagai bekal bersama sebelum presentasi.</p>
   </div>
   <div>
-    <p><b>Isi:</b> 1. AsetKu itu apa &nbsp;•&nbsp; 2. Aktor &amp; hak akses &nbsp;•&nbsp; 3. Alur sewa &nbsp;•&nbsp; 4. Alur jual-beli &nbsp;•&nbsp; 5. Pembayaran &amp; dompet &nbsp;•&nbsp; 6. Perawatan &amp; stock opname &nbsp;•&nbsp; 7. Keuangan otomatis &nbsp;•&nbsp; 8. HR: gaji, lembur, reimburse &nbsp;•&nbsp; 9. Status-status penting</p>
+    <p><b>Isi:</b> 1. Gambaran umum &nbsp;•&nbsp; 2. Peran &amp; hak akses &nbsp;•&nbsp; 3. Alur sewa &nbsp;•&nbsp; 4. Alur jual-beli &nbsp;•&nbsp; 5. Pembayaran &amp; dompet &nbsp;•&nbsp; 6. Perawatan &amp; stock opname &nbsp;•&nbsp; 7. Pencatatan keuangan otomatis &nbsp;•&nbsp; 8. SDM: gaji, lembur, reimburse &nbsp;•&nbsp; 9. Daftar status</p>
     <p class="meta">Kelompok 07 PPPTIK UNSIA, IF701: Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, Handika Nur Ichsan</p>
   </div>
 </section>
 
-<h2>1. AsetKu itu apa sih?</h2>
-<p>Bayangin perusahaan atau kampus yang punya ratusan aset: gedung, lapangan, laptop, proyektor, mobil, kursi, sound system. Masalah klasiknya:</p>
+<h2>1. Gambaran umum</h2>
+<p>Organisasi seperti perusahaan atau kampus umumnya mengelola ratusan aset, mulai dari gedung, lapangan, dan kendaraan hingga perangkat elektronik dan furnitur. Tanpa sistem terpadu, beberapa kendala yang sering muncul adalah:</p>
 <ul>
-  <li>Nggak jelas aset lagi di mana, dipinjam siapa, kondisinya gimana.</li>
-  <li>Jadwal sewa bentrok karena dicatat manual di Excel / grup WA.</li>
-  <li>Uang sewa, denda, servis, gaji dicatat terpisah, jadi laporan keuangan telat dan rawan salah.</li>
+  <li>Lokasi, peminjam, dan kondisi aset sulit dipantau.</li>
+  <li>Jadwal penggunaan aset bertabrakan karena pencatatan dilakukan secara manual.</li>
+  <li>Pendapatan sewa, denda, biaya perawatan, dan gaji dicatat terpisah sehingga laporan keuangan terlambat dan rentan kesalahan.</li>
 </ul>
-<p><b>AsetKu</b> nyatuin semuanya: <b>inventaris + sewa + jual-beli + perawatan + keuangan + HR</b> dalam satu web app. Poin jualan utamanya: <b>setiap kejadian operasional otomatis jadi catatan keuangan</b>. Admin nggak perlu input ulang ke buku kas.</p>
-<div class="box tip"><b>Kalimat sakti buat presentasi</b>"AsetKu bukan cuma aplikasi peminjaman. Setiap aset yang disewa, dijual, atau diservis langsung tercatat di buku kas lengkap dengan PPN-nya, jadi laporan keuangan selalu real-time."</div>
+<p><b>AsetKu</b> menyatukan <b>inventaris, sewa, jual-beli, perawatan, keuangan, dan SDM</b> dalam satu aplikasi web. Keunggulan utamanya: <b>setiap kegiatan operasional otomatis tercatat sebagai transaksi keuangan</b>, sehingga tidak diperlukan input ulang ke buku kas.</p>
+<div class="box tip"><b>Pesan utama untuk presentasi</b>"AsetKu bukan sekadar aplikasi peminjaman. Setiap aset yang disewa, dijual, atau dirawat langsung tercatat di buku kas beserta pajaknya, sehingga laporan keuangan selalu terkini."</div>
 
-<h3>Angka data demo (hasil seed)</h3>
+<h3>Data demo</h3>
 <table><tr><th>Data</th><th>Jumlah</th><th>Keterangan</th></tr>
 <tr><td>Aset</td><td>470</td><td>7 kategori: Gedung &amp; Ruangan, Fasilitas Olahraga, Elektronik, Kendaraan, Furnitur, Audio Visual, Perlengkapan Presentasi</td></tr>
-<tr><td>Karyawan</td><td>26</td><td>SVP, Area Coordinator, Admin, Facility, Staf Gudang, Satpam (semua punya akun login)</td></tr>
-<tr><td>Akun demo</td><td>4 + 5</td><td>admin, staff, finance, user + 5 akun admin tim</td></tr>
+<tr><td>Karyawan</td><td>26</td><td>SVP, Area Coordinator, Admin, Facility, Staf Gudang, Satpam (seluruhnya memiliki akun)</td></tr>
+<tr><td>Akun demo</td><td>4 + 5</td><td>Admin, staf, keuangan, penyewa, ditambah 5 akun admin anggota tim</td></tr>
 </table>
 
-<h2>2. Aktor &amp; hak akses</h2>
-<p>Ada 5 peran. Tiap peran lihat menu yang beda (diatur dua lapis: di halaman lewat middleware, dan di API lewat pengecekan role dari database).</p>
-<table><tr><th style="width:17%">Peran</th><th>Ngapain aja</th><th style="width:22%">Akun demo</th></tr>
-<tr><td><b>Admin</b></td><td>Semua fitur. Satu-satunya yang bisa kelola akun, karyawan, gaji, lembur, reimburse, dan membuka lagi periode yang sudah tutup buku.</td><td><code>admin@example.com</code></td></tr>
-<tr><td><b>Staf gudang</b></td><td>Setujui/tolak pesanan, cek bukti bayar, serah terima, terima pengembalian, kelola aset, perawatan, stock opname, proses penarikan saldo.</td><td><code>staff@example.com</code></td></tr>
-<tr><td><b>Keuangan</b></td><td>Laporan keuangan, pajak PPN, anggaran, rekonsiliasi, tutup buku, audit. Pengeluaran manual besar (&ge; Rp5 juta) harus disetujui admin.</td><td><code>finance@example.com</code></td></tr>
-<tr><td><b>Penyewa</b></td><td>Lihat katalog, sewa, beli, bayar, upload bukti, perpanjang, batalkan, dompet &amp; PIN, tarik saldo.</td><td><code>user@example.com</code></td></tr>
-<tr><td><b>Karyawan</b></td><td>Input lembur, ajukan reimburse, catat perawatan aset (tim facility), profil.</td><td><code>budi@asetku.org</code></td></tr>
+<h2>2. Peran &amp; hak akses</h2>
+<p>AsetKu memiliki 5 peran pengguna. Setiap peran hanya melihat menu yang relevan. Pembatasan akses diterapkan di dua lapis: saat halaman dibuka dan saat data diminta dari server.</p>
+<table><tr><th style="width:17%">Peran</th><th>Tanggung jawab</th><th style="width:22%">Akun demo</th></tr>
+<tr><td><b>Admin</b></td><td>Mengakses seluruh fitur. Satu-satunya peran yang mengelola akun, karyawan, gaji, lembur, reimburse, serta membuka kembali periode yang sudah ditutup.</td><td><code>admin@example.com</code></td></tr>
+<tr><td><b>Staf gudang</b></td><td>Memproses pesanan, memverifikasi bukti bayar, menangani serah terima dan pengembalian, mengelola aset, perawatan, stock opname, serta penarikan saldo.</td><td><code>staff@example.com</code></td></tr>
+<tr><td><b>Keuangan</b></td><td>Mengelola laporan keuangan, pajak, anggaran, rekonsiliasi, tutup buku, dan audit. Pengeluaran manual bernilai besar (&ge; Rp5 juta) memerlukan persetujuan admin.</td><td><code>finance@example.com</code></td></tr>
+<tr><td><b>Penyewa</b></td><td>Melihat katalog, menyewa dan membeli aset, melakukan pembayaran, mengunggah bukti, memperpanjang atau membatalkan pesanan, serta mengelola dompet.</td><td><code>user@example.com</code></td></tr>
+<tr><td><b>Karyawan</b></td><td>Mengajukan lembur dan reimburse, mencatat perawatan aset (tim facility), dan mengelola profil.</td><td><code>budi@asetku.org</code></td></tr>
 </table>
-<p class="muted">Password demo: <code>Password123!</code> (4 akun pertama) dan <code>123456789</code> (akun tim &amp; karyawan).</p>
+<p class="muted">Kata sandi akun demo tercantum di README dan tidak ditampilkan pada slide maupun video.</p>
 
 <h2 class="pb">3. Alur sewa aset (fitur utama)</h2>
 <div class="flow">
   <div class="step"><b>1. Pilih</b><small>Katalog → cek kalender ketersediaan → keranjang sewa</small></div><div class="arr">→</div>
-  <div class="step"><b>2. Ajukan</b><small>Isi tanggal &amp; keperluan, setujui S&amp;K. Status <i>Menunggu</i></small></div><div class="arr">→</div>
-  <div class="step"><b>3. Bayar</b><small>Dompet+PIN, transfer/QRIS + bukti, atau tunai saat ambil</small></div><div class="arr">→</div>
-  <div class="step"><b>4. Disetujui</b><small>Admin/staf klik Setujui</small></div><div class="arr">→</div>
-  <div class="step"><b>5. Serah terima</b><small>Aset jadi <i>Dipinjam</i>, berita acara terbit</small></div><div class="arr">→</div>
-  <div class="step end"><b>6. Kembali</b><small>Cek kondisi, hitung denda, aset <i>Tersedia</i> lagi</small></div>
+  <div class="step"><b>2. Ajukan</b><small>Isi tanggal &amp; keperluan, setujui ketentuan. Status <i>Menunggu</i></small></div><div class="arr">→</div>
+  <div class="step"><b>3. Bayar</b><small>Saldo dompet, transfer/QRIS dengan bukti, atau tunai</small></div><div class="arr">→</div>
+  <div class="step"><b>4. Disetujui</b><small>Admin/staf menyetujui pesanan</small></div><div class="arr">→</div>
+  <div class="step"><b>5. Serah terima</b><small>Aset berstatus <i>Dipinjam</i>, berita acara terbit</small></div><div class="arr">→</div>
+  <div class="step end"><b>6. Pengembalian</b><small>Pemeriksaan kondisi, perhitungan denda, aset kembali <i>Tersedia</i></small></div>
 </div>
-<h3>Aturan bisnis yang sering ditanya</h3>
-<table><tr><th style="width:28%">Aturan</th><th>Penjelasan</th></tr>
-<tr><td>Harga sewa</td><td>Tarif × jumlah hari (tanggal mulai dan tanggal kembali <b>ikut dihitung</b>). Kalau tarifnya per bulan, dibulatkan ke atas per 30 hari. Harga dihitung di server, bukan dari browser.</td></tr>
-<tr><td>PPN</td><td>12% × DPP nilai lain 11/12 = <b>efektif 11%</b> dari biaya sewa (sesuai PMK 131/2024). Asuransi tidak kena PPN.</td></tr>
-<tr><td>Asuransi (opsional)</td><td>10% dari biaya sewa, minimal Rp5.000. Dipilih di halaman pembayaran.</td></tr>
-<tr><td>Anti bentrok</td><td>Aset yang sudah dipesan (menunggu/disetujui/dipinjam/terlambat) di tanggal yang beririsan tidak bisa dipesan lagi. Dicek di server <b>dengan penguncian baris</b>, jadi 2 orang yang klik bareng tetap cuma 1 yang dapat.</td></tr>
-<tr><td>Batas bayar</td><td>Belum dibayar 24 jam sejak diajukan → dibatalkan otomatis (4 jam sebelumnya dikirim pengingat).</td></tr>
-<tr><td>Denda telat</td><td>Hitungan mulai <b>lewat tengah malam (WIB) tanggal kembali</b>. Per hari telat × Rp10.000 (bisa diatur <code>FINE_PER_DAY</code>). Denda kerusakan diisi staf saat pengembalian.</td></tr>
-<tr><td>Perpanjangan</td><td>Hanya untuk sewa yang sedang berjalan. Dibuat sebagai pesanan baru (disetujui &amp; dibayar seperti biasa), lalu saat diaktifkan tanggal kembali pesanan induk ikut mundur.</td></tr>
-<tr><td>Batal oleh penyewa</td><td>Bisa selama masih <i>Menunggu</i> dan bukti tidak sedang diverifikasi. Kalau sudah bayar, uang otomatis balik ke Saldo Dompet.</td></tr>
+<h3>Ketentuan yang perlu dipahami</h3>
+<table><tr><th style="width:28%">Ketentuan</th><th>Penjelasan</th></tr>
+<tr><td>Harga sewa</td><td>Tarif dikalikan jumlah hari, termasuk tanggal mulai dan tanggal kembali. Tarif bulanan dibulatkan ke atas per 30 hari. Perhitungan dilakukan oleh server agar tidak dapat dimanipulasi.</td></tr>
+<tr><td>PPN</td><td>12% × dasar pengenaan pajak 11/12, sehingga <b>efektif 11%</b> dari biaya sewa (PMK 131/2024). Asuransi tidak dikenai PPN.</td></tr>
+<tr><td>Asuransi (opsional)</td><td>10% dari biaya sewa, minimal Rp5.000, dipilih pada halaman pembayaran.</td></tr>
+<tr><td>Pencegahan jadwal ganda</td><td>Aset yang sudah dipesan pada rentang tanggal yang sama tidak dapat dipesan kembali. Pemeriksaan dilakukan oleh server, sehingga meskipun dua pengguna memesan pada saat bersamaan, hanya satu yang diterima.</td></tr>
+<tr><td>Batas pembayaran</td><td>Pesanan yang belum dibayar dalam 24 jam dibatalkan otomatis. Pengingat dikirim 4 jam sebelum batas waktu.</td></tr>
+<tr><td>Denda keterlambatan</td><td>Dihitung mulai pergantian hari (WIB) setelah tanggal kembali, sebesar Rp10.000 per hari (dapat diatur). Denda kerusakan ditetapkan staf saat pengembalian.</td></tr>
+<tr><td>Perpanjangan</td><td>Berlaku untuk sewa yang sedang berjalan. Diproses sebagai pesanan baru, dan setelah aktif tanggal kembali pesanan awal ikut diperbarui.</td></tr>
+<tr><td>Pembatalan oleh penyewa</td><td>Dapat dilakukan selama pesanan masih <i>Menunggu</i>. Dana yang sudah dibayarkan otomatis dikembalikan ke Saldo Dompet.</td></tr>
 </table>
 
 <h2>4. Alur jual-beli aset</h2>
-<p>Aset yang punya <b>harga jual</b> bisa dibeli. Kalau tarif sewanya kosong, aset itu <b>hanya dijual</b>.</p>
+<p>Aset yang memiliki <b>harga jual</b> dapat dibeli. Aset tanpa tarif sewa hanya tersedia untuk dijual.</p>
 <div class="flow">
   <div class="step"><b>1. Keranjang beli</b><small>Terpisah dari keranjang sewa, tanpa tanggal</small></div><div class="arr">→</div>
-  <div class="step"><b>2. Ajukan</b><small>Stok langsung <b>ditahan</b>, hilang dari katalog</small></div><div class="arr">→</div>
-  <div class="step"><b>3. Bayar</b><small>Asuransi opsional 2% (min Rp5.000) + PPN 11%</small></div><div class="arr">→</div>
+  <div class="step"><b>2. Ajukan</b><small>Stok langsung <b>dicadangkan</b> dan tidak tampil di katalog</small></div><div class="arr">→</div>
+  <div class="step"><b>3. Bayar</b><small>Asuransi opsional 2% (min. Rp5.000) + PPN 11%</small></div><div class="arr">→</div>
   <div class="step"><b>4. Disetujui</b><small>Admin/staf</small></div><div class="arr">→</div>
-  <div class="step end"><b>5. Serah terima</b><small>Struk / berita acara, status <i>Selesai</i></small></div>
+  <div class="step end"><b>5. Serah terima</b><small>Struk dan berita acara terbit, status <i>Selesai</i></small></div>
 </div>
-<div class="flow"><div class="step alt"><b>Ditolak / dibatalkan / tidak dibayar</b><small>Stok dilepas lagi ke katalog. Kalau sudah bayar → refund ke Saldo Dompet + tercatat "Refund pembelian" di buku kas.</small></div></div>
+<div class="flow"><div class="step alt"><b>Ditolak, dibatalkan, atau tidak dibayar</b><small>Stok kembali ke katalog. Bila sudah dibayar, dana dikembalikan ke Saldo Dompet dan tercatat sebagai "Refund pembelian" di buku kas.</small></div></div>
 
 <h2 class="pb">5. Pembayaran &amp; dompet</h2>
-<table><tr><th style="width:24%">Metode</th><th>Gimana jalannya</th><th style="width:22%">Kapan dianggap lunas</th></tr>
-<tr><td><b>Saldo Dompet + PIN</b></td><td>Saldo dipotong, wajib PIN 6 digit. Salah 5x → dompet terkunci 15 menit.</td><td>Langsung</td></tr>
-<tr><td><b>Transfer bank / QRIS manual</b></td><td>Penyewa transfer ke rekening perusahaan, upload foto bukti (wajib). Staf cek: <i>Terima</i>, <i>Bukti tidak valid</i>, atau <i>Tolak pesanan &amp; refund</i>.</td><td>Setelah diverifikasi staf</td></tr>
-<tr><td><b>Tunai</b></td><td>Dibayar di loket saat serah terima.</td><td>Saat serah terima</td></tr>
-<tr><td><b>Midtrans (opsional)</b></td><td>VA / QRIS / e-wallet online. Default <b>dimatikan</b> (<code>PAYMENT_MODE="off"</code>). Ada mode <code>demo</code> untuk simulasi.</td><td>Saat webhook diterima</td></tr>
+<table><tr><th style="width:24%">Metode</th><th>Mekanisme</th><th style="width:22%">Dinyatakan lunas</th></tr>
+<tr><td><b>Saldo Dompet + PIN</b></td><td>Saldo dipotong dengan konfirmasi PIN 6 digit. Lima kali salah PIN mengunci dompet selama 15 menit.</td><td>Seketika</td></tr>
+<tr><td><b>Transfer bank / QRIS</b></td><td>Penyewa mentransfer ke rekening perusahaan dan mengunggah bukti. Staf kemudian menerima, meminta bukti ulang, atau menolak pesanan disertai pengembalian dana.</td><td>Setelah diverifikasi staf</td></tr>
+<tr><td><b>Tunai</b></td><td>Dibayarkan di loket saat serah terima.</td><td>Saat serah terima</td></tr>
+<tr><td><b>Pembayaran online (opsional)</b></td><td>Virtual account, QRIS, atau e-wallet melalui Midtrans. Secara bawaan dinonaktifkan; tersedia mode simulasi untuk demo.</td><td>Saat konfirmasi diterima</td></tr>
 </table>
 <h3>Dompet (Saldo AsetKu)</h3>
 <ul>
-  <li><b>Masuk:</b> dari refund (pesanan ditolak/dibatalkan setelah bayar) dan penyesuaian oleh admin.</li>
-  <li><b>Keluar:</b> bayar sewa/beli, atau <b>tarik ke rekening bank</b> (perlu PIN, diproses staf di menu Penarikan Saldo).</li>
-  <li>Saldo tidak pernah bisa minus; semua mutasi tercatat di riwayat dompet.</li>
+  <li><b>Saldo masuk:</b> dari pengembalian dana (pesanan ditolak atau dibatalkan setelah dibayar) dan penyesuaian oleh admin.</li>
+  <li><b>Saldo keluar:</b> untuk membayar sewa atau pembelian, atau <b>ditarik ke rekening bank</b> dengan PIN (diproses staf).</li>
+  <li>Saldo tidak dapat bernilai negatif, dan seluruh mutasi tercatat pada riwayat dompet.</li>
 </ul>
-<div class="box warn"><b>Kasus pinggir yang sudah ditangani</b>Kalau penyewa bayar <i>setelah</i> pesanannya dibatalkan otomatis (misalnya VA lama baru dibayar), uangnya tetap dicatat lalu otomatis dikembalikan ke Saldo Dompet. Jadi uang penyewa nggak "hilang".</div>
+<div class="box warn"><b>Penanganan kasus khusus</b>Apabila penyewa membayar setelah pesanannya dibatalkan otomatis, pembayaran tetap dicatat dan dana otomatis dikembalikan ke Saldo Dompet, sehingga tidak ada dana pengguna yang hilang.</div>
 
 <h2>6. Perawatan aset &amp; stock opname</h2>
 <div class="grid2">
   <div class="card"><h3>Perawatan</h3>
-    <ul><li>Menu <b>Perawatan Aset</b> menampilkan aset berkondisi <i>Rusak</i> / <i>Perlu perawatan</i>.</li>
-    <li>Klik <b>Perbaiki</b> → isi biaya &amp; vendor → bisa langsung ditandai selesai.</li>
-    <li>Status: Dijadwalkan → Dikerjakan → Selesai. Saat selesai, kondisi aset kembali <i>Baik</i>.</li>
-    <li>Biaya otomatis masuk buku kas sebagai <b>"Perawatan aset"</b>.</li>
-    <li>Bisa dipakai admin, staf, dan karyawan tim facility.</li></ul></div>
+    <ul><li>Menu <b>Perawatan Aset</b> menampilkan aset dengan kondisi <i>Rusak</i> atau <i>Perlu perawatan</i>.</li>
+    <li>Petugas mencatat biaya dan vendor, lalu dapat langsung menandai pekerjaan selesai.</li>
+    <li>Tahapan: Dijadwalkan → Dikerjakan → Selesai. Setelah selesai, kondisi aset kembali <i>Baik</i>.</li>
+    <li>Biaya otomatis tercatat di buku kas sebagai <b>"Perawatan aset"</b>.</li>
+    <li>Dapat diakses oleh admin, staf, dan karyawan tim facility.</li></ul></div>
   <div class="card"><h3>Stock opname</h3>
-    <ul><li>Buat sesi → sistem mengambil daftar aset yang seharusnya ada di gudang.</li>
-    <li>Petugas scan / ketik kode aset (contoh <code>ELK-012</code>) → item ditandai <i>Ditemukan</i>.</li>
-    <li>Tutup sesi → sisa item yang belum ketemu ditandai <i>Hilang</i>.</li>
-    <li>Hasilnya jadi bahan audit fisik vs data.</li></ul></div>
+    <ul><li>Petugas membuat sesi, lalu sistem menyiapkan daftar aset yang seharusnya ada.</li>
+    <li>Kode aset dipindai atau diketik (contoh <code>ELK-012</code>) dan ditandai <i>Ditemukan</i>.</li>
+    <li>Saat sesi ditutup, aset yang tidak ditemukan ditandai <i>Hilang</i>.</li>
+    <li>Hasilnya menjadi dasar audit kesesuaian fisik dengan data.</li></ul></div>
 </div>
 
-<h2 class="pb">7. Keuangan otomatis (jantungnya AsetKu)</h2>
-<p>Semua uang masuk/keluar = baris di <b>buku kas</b>. Ini daftar kejadian yang otomatis tercatat tanpa input manual:</p>
-<table><tr><th>Kejadian</th><th>Tercatat sebagai</th><th style="width:14%">Arah</th></tr>
-<tr><td>Sewa dibayar</td><td>"Pendapatan sewa" + "Premi asuransi" + "PPN keluaran 11%" (dipisah)</td><td>Masuk</td></tr>
-<tr><td>Aset terjual dibayar</td><td>"Penjualan aset" + "Premi asuransi" + PPN keluaran</td><td>Masuk</td></tr>
-<tr><td>Pengembalian telat / rusak</td><td>"Denda keterlambatan" / "Denda kerusakan"</td><td>Masuk</td></tr>
-<tr><td>Aset baru dibeli perusahaan</td><td>"Pembelian aset" (investasi / capex)</td><td>Keluar</td></tr>
+<h2 class="pb">7. Pencatatan keuangan otomatis</h2>
+<p>Setiap arus kas masuk dan keluar tercatat di <b>buku kas</b>. Kegiatan berikut tercatat otomatis tanpa input manual:</p>
+<table><tr><th>Kegiatan</th><th>Dicatat sebagai</th><th style="width:14%">Arah</th></tr>
+<tr><td>Pembayaran sewa</td><td>"Pendapatan sewa", "Premi asuransi", dan "PPN keluaran" (dipisahkan)</td><td>Masuk</td></tr>
+<tr><td>Pembayaran pembelian aset</td><td>"Penjualan aset", "Premi asuransi", dan PPN keluaran</td><td>Masuk</td></tr>
+<tr><td>Keterlambatan atau kerusakan</td><td>"Denda keterlambatan" / "Denda kerusakan"</td><td>Masuk</td></tr>
+<tr><td>Pengadaan aset baru</td><td>"Pembelian aset" (belanja modal)</td><td>Keluar</td></tr>
 <tr><td>Perawatan aset</td><td>"Perawatan aset"</td><td>Keluar</td></tr>
-<tr><td>Refund ke dompet</td><td>"Refund sewa" / "Refund pembelian" (porsi PPN dicatat sebagai retur PPN)</td><td>Keluar</td></tr>
-<tr><td>Gaji dibayar</td><td>"Gaji karyawan" per slip</td><td>Keluar</td></tr>
-<tr><td>Reimburse dibayar</td><td>"Reimburse karyawan"</td><td>Keluar</td></tr>
-<tr><td>Setor PPN ke negara</td><td>"Setoran PPN" (mengurangi utang pajak, bukan beban)</td><td>Keluar</td></tr>
+<tr><td>Pengembalian dana ke dompet</td><td>"Refund sewa" / "Refund pembelian" (porsi PPN dicatat sebagai retur PPN)</td><td>Keluar</td></tr>
+<tr><td>Pembayaran gaji</td><td>"Gaji karyawan" per slip</td><td>Keluar</td></tr>
+<tr><td>Pembayaran reimburse</td><td>"Reimburse karyawan"</td><td>Keluar</td></tr>
+<tr><td>Penyetoran PPN</td><td>"Setoran PPN" (mengurangi utang pajak, bukan beban)</td><td>Keluar</td></tr>
 </table>
 <h3>Fitur keuangan lainnya</h3>
-<table><tr><th style="width:24%">Fitur</th><th>Isinya</th></tr>
-<tr><td>Arus kas</td><td>Filter tanggal/jenis/metode, grafik per bulan, ekspor Excel, cetak PDF.</td></tr>
-<tr><td>Analitik &amp; peringatan</td><td>Deteksi anomali: pengeluaran tak wajar, transaksi ganda, pembayaran belum tercatat, PPN jatuh tempo.</td></tr>
-<tr><td>Pajak (PPN)</td><td>Rekap per bulan: DPP, PPN keluaran, retur, sudah disetor, sisa, status (Lunas/Terlambat). Batas setor akhir bulan berikutnya.</td></tr>
-<tr><td>Neraca &amp; penyusutan</td><td>Penyusutan garis lurus per kategori (default 48 bulan), nilai buku aset.</td></tr>
-<tr><td>Anggaran</td><td>Target pengeluaran per kategori per bulan vs realisasi.</td></tr>
-<tr><td>Rekonsiliasi</td><td>Saldo buku vs saldo rekening/e-wallet sebenarnya, selisihnya dicatat.</td></tr>
-<tr><td>Tutup buku</td><td>Bulan yang sudah ditutup <b>tidak bisa diubah sama sekali</b> (dikunci di level database). Hanya admin yang bisa membuka lagi, wajib alasan, tercatat di audit.</td></tr>
-<tr><td>Jejak audit</td><td>Siapa melakukan apa dan kapan (tutup buku, void, persetujuan, dll).</td></tr>
-<tr><td>Laporan bulanan</td><td>Tiap tanggal 1 otomatis dikirim ke admin &amp; keuangan (notifikasi + email + lampiran Excel).</td></tr>
+<table><tr><th style="width:24%">Fitur</th><th>Keterangan</th></tr>
+<tr><td>Arus kas</td><td>Filter berdasarkan tanggal, jenis, dan metode; grafik bulanan; ekspor Excel; cetak PDF.</td></tr>
+<tr><td>Analitik &amp; peringatan</td><td>Mendeteksi pengeluaran tidak wajar, transaksi ganda, pembayaran yang belum tercatat, dan PPN mendekati jatuh tempo.</td></tr>
+<tr><td>Pajak (PPN)</td><td>Rekap bulanan: dasar pengenaan pajak, PPN keluaran, retur, jumlah disetor, sisa, dan status. Batas setor adalah akhir bulan berikutnya.</td></tr>
+<tr><td>Neraca &amp; penyusutan</td><td>Penyusutan garis lurus per kategori (bawaan 48 bulan) dan nilai buku aset.</td></tr>
+<tr><td>Anggaran</td><td>Perbandingan target pengeluaran per kategori dengan realisasinya setiap bulan.</td></tr>
+<tr><td>Rekonsiliasi</td><td>Mencocokkan saldo buku dengan saldo rekening atau e-wallet, termasuk pencatatan selisih.</td></tr>
+<tr><td>Tutup buku</td><td>Periode yang sudah ditutup <b>tidak dapat diubah</b>. Hanya admin yang dapat membukanya kembali dengan alasan tertulis dan tercatat di jejak audit.</td></tr>
+<tr><td>Jejak audit</td><td>Merekam siapa melakukan tindakan apa dan kapan (tutup buku, pembatalan transaksi, persetujuan, dan lainnya).</td></tr>
+<tr><td>Laporan bulanan</td><td>Dikirim otomatis setiap tanggal 1 kepada admin dan keuangan melalui notifikasi dan email, dilengkapi lampiran Excel.</td></tr>
 </table>
 
-<h2 class="pb">8. HR: gaji, lembur, reimburse</h2>
+<h2 class="pb">8. SDM: gaji, lembur, reimburse</h2>
 <div class="grid2">
   <div class="card"><h3>Slip gaji</h3>
-  <ul><li>Admin buat slip per periode (YYYY-MM) untuk semua karyawan aktif → status <i>Draft</i>.</li>
+  <ul><li>Admin membuat slip per periode untuk seluruh karyawan aktif dengan status awal <i>Draft</i>.</li>
   <li>Komponen: gaji pokok + tunjangan + bonus KPI + lembur − BPJS (3%) − potongan lain.</li>
-  <li>Bayar → status <i>Dibayar</i> + kas keluar "Gaji karyawan". Slip bisa dicetak.</li></ul></div>
+  <li>Setelah dibayar, status menjadi <i>Dibayar</i> dan tercatat sebagai kas keluar "Gaji karyawan". Slip dapat dicetak.</li></ul></div>
   <div class="card"><h3>Lembur</h3>
-  <ul><li>Karyawan isi tanggal, jam, jenis hari, kegiatan, <b>foto bukti</b>. Satu pengajuan per hari kerja.</li>
-  <li>Upah/jam = (gaji pokok + tunjangan) / 173.</li>
-  <li>Hari kerja: jam ke-1 1,5x, berikutnya 2x. Hari libur: jam 1–8 2x, jam ke-9 3x, jam ke-10+ 4x.</li>
-  <li>Disetujui admin → otomatis masuk kolom lembur di slip gaji periodenya.</li></ul></div>
+  <ul><li>Karyawan mengisi tanggal, jam, jenis hari, kegiatan, dan <b>foto bukti</b>; satu pengajuan per hari kerja.</li>
+  <li>Upah per jam = (gaji pokok + tunjangan) / 173.</li>
+  <li>Hari kerja: jam pertama 1,5×, selanjutnya 2×. Hari libur: jam 1–8 2×, jam ke-9 3×, jam ke-10 dan seterusnya 4×.</li>
+  <li>Setelah disetujui admin, nilai lembur otomatis masuk ke slip gaji periode terkait.</li></ul></div>
 </div>
 <div class="card" style="margin-top:10px"><h3>Reimburse</h3>
-<p>Karyawan pilih jenis biaya (BBM, makan, parkir/tol, perjalanan dinas, ATK, pulsa, dll), isi keperluan, upload <b>foto nota</b>. Admin <i>Bayar</i> → kas keluar "Reimburse karyawan", atau <i>Tolak</i> dengan alasan.</p></div>
+<p>Karyawan memilih jenis biaya (BBM, makan, parkir/tol, perjalanan dinas, ATK, pulsa, dan lainnya), mengisi keperluan, dan mengunggah <b>foto nota</b>. Admin kemudian membayar (tercatat sebagai kas keluar "Reimburse karyawan") atau menolak disertai alasan.</p></div>
 
-<h2>9. Kamus status (biar nggak bingung pas demo)</h2>
+<h2>9. Daftar status</h2>
 <table><tr><th style="width:22%">Objek</th><th>Status &amp; artinya</th></tr>
-<tr><td>Pesanan sewa</td><td><span class="pill a">Menunggu</span> baru diajukan • <span class="pill">Disetujui</span> siap diambil • <span class="pill">Dipinjam</span> aset di tangan penyewa • <span class="pill r">Terlambat</span> lewat tanggal kembali • <span class="pill">Dikembalikan</span> selesai • <span class="pill r">Ditolak</span> ditolak/dibatalkan</td></tr>
-<tr><td>Pembayaran</td><td><span class="pill a">Belum dibayar</span> • <span class="pill">Menunggu verifikasi</span> bukti sudah diupload • <span class="pill">Lunas</span> • <span class="pill">Refund selesai</span> uang balik ke dompet</td></tr>
-<tr><td>Pesanan beli</td><td>Menunggu → Disetujui → Selesai (diserahkan), atau Ditolak</td></tr>
-<tr><td>Aset (status)</td><td><span class="pill">Tersedia</span> • <span class="pill">Dipinjam</span> • <span class="pill r">Terjual / ditahan</span> • <span class="pill">Dihapus</span> (soft delete, riwayat tetap ada)</td></tr>
-<tr><td>Aset (kondisi)</td><td><span class="pill">Baik</span> • <span class="pill r">Rusak</span> • <span class="pill a">Perawatan</span>. Hanya aset Tersedia + Baik yang muncul di katalog sewa.</td></tr>
+<tr><td>Pesanan sewa</td><td><span class="pill a">Menunggu</span> baru diajukan • <span class="pill">Disetujui</span> siap diambil • <span class="pill">Dipinjam</span> aset berada di penyewa • <span class="pill r">Terlambat</span> melewati tanggal kembali • <span class="pill">Dikembalikan</span> selesai • <span class="pill r">Ditolak</span> ditolak atau dibatalkan</td></tr>
+<tr><td>Pembayaran</td><td><span class="pill a">Belum dibayar</span> • <span class="pill">Menunggu verifikasi</span> bukti sudah diunggah • <span class="pill">Lunas</span> • <span class="pill">Refund selesai</span> dana kembali ke dompet</td></tr>
+<tr><td>Pesanan beli</td><td>Menunggu → Disetujui → Selesai (sudah diserahkan), atau Ditolak</td></tr>
+<tr><td>Aset (status)</td><td><span class="pill">Tersedia</span> • <span class="pill">Dipinjam</span> • <span class="pill r">Terjual / dicadangkan</span> • <span class="pill">Dihapus</span> (riwayat tetap tersimpan)</td></tr>
+<tr><td>Aset (kondisi)</td><td><span class="pill">Baik</span> • <span class="pill r">Rusak</span> • <span class="pill a">Perawatan</span>. Hanya aset berstatus Tersedia dan berkondisi Baik yang tampil di katalog sewa.</td></tr>
 </table>
-<footer class="end">AsetKu • Panduan Tim 01 • Dokumen ini dibuat dari kode sumber aplikasi, jadi aturan di atas sesuai perilaku sistem yang sebenarnya.</footer>
+<footer class="end">AsetKu • Panduan Tim 01 • Disusun berdasarkan kode sumber aplikasi, sehingga ketentuan di atas sesuai dengan perilaku sistem.</footer>
 </body></html>

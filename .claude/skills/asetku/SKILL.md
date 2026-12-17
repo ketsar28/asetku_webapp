@@ -32,8 +32,8 @@ src/lib/notify.ts         notify(userId,..) in-app + email + WA (tidak pernah th
 src/lib/reports.ts tax.ts depreciation.ts anomaly.ts   laporan, rekap PPN, penyusutan, deteksi anomali
 src/lib/payroll.ts overtime.ts reimburse.ts employee-*.ts   HR
 src/app/<halaman>/page.tsx   semua halaman "use client", ambil data via api() dari src/app/ui.tsx
-src/app/layout.tsx           pilih shell per role: Sidebar (admin/staff/finance) atau TopNav (user/employee) + <DialogHost/>
-src/app/nav.tsx              Icon, Logo, ROLE_LABEL, logout(), TopNav (bar atas + menu bawah di HP)
+src/app/layout.tsx           satu shell untuk semua peran: Sidebar + <DialogHost/> + <TableCards/>; konten penyewa/karyawan dibatasi max-w-6xl
+src/app/nav.tsx              Icon, Logo, ROLE_LABEL, logout()
 src/app/Sidebar.tsx          sidebar admin/staf/keuangan: grup menu, lebar bisa digeser (localStorage "sb"), mode ciut, laci di HP
 src/app/dialog.tsx           confirmDialog / promptDialog / alertDialog / toast (pengganti confirm/alert/prompt)
 src/lib/asset-photo.ts       assetPhoto(name): foto bawaan per jenis aset (public/img/foto, CC0)
@@ -65,8 +65,8 @@ Dua lapis: **middleware** (halaman, role dari JWT) dan **`route([...roles])`** (
 - **Tanggal:** input `<input type=date>` tersimpan 00:00 UTC (= 07:00 WIB). Periode "YYYY-MM" dan batas hari dihitung dalam **WIB** (helper di finance.ts / loan.ts). Jangan `toISOString().slice(0,7)` untuk periode.
 - **Batas client/server:** halaman `"use client"` hanya boleh import lib MURNI (pricing, banks, company, payroll, reimburse, overtime, period). Lib yang menyentuh `prisma`/`api`/`auth` (next/headers) di-import halaman client = build gagal. Cek dengan `npm run check`, bukan cuma typecheck.
 - **Pop-up:** DILARANG `confirm()/alert()/prompt()` bawaan. Pakai `await confirmDialog({ title, message, tone: "danger"|"warning"|"success"|"primary", confirmText })`, `await promptDialog({ title, input: { label, required, multiline, money } })` (null = batal; `money` mengembalikan angka tanpa titik), `toast("pesan")` untuk info sukses. Handler yang memanggilnya harus `async`.
-- **Navigasi:** menu baru untuk admin/staf/keuangan ditambah di `groups()` Sidebar.tsx (format `[href, label, ikon]`, ikon dari peta `P` di nav.tsx); untuk penyewa/karyawan di `ITEMS` TenantNav/EmployeeNav (elemen ke-4 opsional = label pendek menu bawah HP). Jangan lupa `matcher` middleware.
-- **Tampilan responsif:** tabel lebar dibungkus `overflow-x-auto`; halaman penyewa/karyawan punya menu bawah di HP (main sudah `pb-24`), jadi elemen `fixed bottom-*` pakai `bottom-20 md:bottom-4`.
+- **Navigasi:** semua peran memakai satu sidebar: menu baru ditambah di `groups()` Sidebar.tsx sesuai peran (format `[href, label, ikon]`, ikon dari peta `P` di nav.tsx). Jangan lupa `matcher` middleware.
+- **Tampilan responsif:** tabel lebar dibungkus `overflow-x-auto`; tabel di dalam `cards-sm` otomatis jadi kartu di HP (TableCards).
 - **Notifikasi:** `notify()` / `notifyRoles()` di LUAR transaksi DB (setelah commit).
 - **Komentar:** singkat, bahasa Indonesia, jelaskan "kenapa", bukan "apa".
 

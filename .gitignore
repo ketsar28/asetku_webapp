@@ -32,3 +32,6 @@ yarn-error.log*
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# File kiriman anggota tim untuk referensi (bukan bagian aplikasi)
+teman/
