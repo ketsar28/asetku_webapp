@@ -10,10 +10,11 @@ type Group = [title: string, items: Item[]];
 
 function groups(role: string): Group[] {
   if (role === "finance") return [["Keuangan", [["/finance", "Laporan Keuangan", "chart"]]]];
-  const staff = role !== "user";
+  if (role === "employee") return [["Pengajuan", [["/overtime", "Input Lembur", "clock"], ["/reimburse", "Reimburse", "receipt"]]], ["Pekerjaan", [["/maintenance", "Perawatan Aset", "wrench"]]], ["Akun", [["/profile", "Profil", "user"]]]];
+  if (role === "user") return [["Menu", [["/portal", "Beranda", "home"]]], ["Transaksi", [["/catalog", "Sewa Aset", "grid"], ["/loans", "Sewa Saya", "swap"], ["/purchases", "Beli Saya", "cart"]]], ["Keuangan & Akun", [["/wallet", "Dompet", "wallet"], ["/profile", "Profil", "user"]]]];
   const g: Group[] = [];
-  if (staff) g.push(["Gudang", [["/dashboard", "Dashboard", "home"], ["/assets", "Kelola Aset", "box"], ["/maintenance", "Perawatan Aset", "wrench"], ["/stock-opname", "Stock Opname", "clipboard"]]]);
-  g.push(["Transaksi", [["/catalog", "Katalog Aset", "grid"], ["/loans", staff ? "Sewa & Serah Terima" : "Peminjaman Saya", "swap"], ["/purchases", staff ? "Pesanan Pembelian" : "Pembelian Saya", "cart"], ...(staff ? [["/withdrawals", "Penarikan Saldo", "wallet"] as Item] : [])]]);
+  g.push(["Gudang", [["/dashboard", "Dashboard", "home"], ["/assets", "Kelola Aset", "box"], ["/maintenance", "Perawatan Aset", "wrench"], ["/stock-opname", "Stock Opname", "clipboard"]]]);
+  g.push(["Transaksi", [["/catalog", "Katalog Aset", "grid"], ["/loans", "Sewa & Serah Terima", "swap"], ["/purchases", "Pesanan Pembelian", "cart"], ["/withdrawals", "Penarikan Saldo", "wallet"]]]);
   if (role === "admin") {
     g.push(["SDM", [["/employees", "Karyawan", "users"], ["/payroll", "Penggajian", "cash"], ["/overtime", "Lembur Karyawan", "clock"], ["/reimburse", "Reimburse Karyawan", "receipt"]]]);
     g.push(["Keuangan & Akun", [["/finance", "Laporan Keuangan", "chart"], ["/users", "Akun Penyewa & Staf", "key"]]]);

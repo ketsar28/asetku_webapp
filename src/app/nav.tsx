@@ -1,8 +1,5 @@
 "use client";
-// Bagian navigasi bersama: ikon, label peran, tombol keluar, dan bar atas untuk penyewa & karyawan.
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import NotifBell from "./NotifBell";
+// Bagian navigasi bersama: ikon, logo, label peran, dan tombol keluar (dipakai Sidebar).
 import { confirmDialog } from "./dialog";
 
 export const ROLE_LABEL: Record<string, string> = { admin: "Administrator", staff: "Staf Gudang", finance: "Keuangan", user: "Penyewa", employee: "Karyawan" };
@@ -46,37 +43,5 @@ export function Logo({ dark, compact, className = "" }: { dark?: boolean; compac
       <svg viewBox="0 0 64 64" className="h-9 w-9 shrink-0" aria-hidden><rect width="64" height="64" rx="16" fill={dark ? "#ffffff1a" : "#14342F"} /><path d="M32 12.5 49.5 22.3 32 32.1 14.5 22.3Z" fill="#3DD28A" /><path d="M14.5 22.3 32 32.1V51.5L14.5 41.7Z" fill="#078A4B" /><path d="M32 32.1 49.5 22.3V41.7L32 51.5Z" fill="#05663A" /><path d="M35.8 39.6 39.6 43.4 45.8 34.2" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       {!compact && <span className="leading-none"><span className={`block text-xl font-extrabold tracking-tight ${dark ? "text-white" : "text-ink"}`}>Aset<span className={dark ? "text-emerald-400" : "text-moss"}>Ku</span></span><span className={`mt-0.5 block text-[9px] font-bold tracking-[0.3em] ${dark ? "text-white/50" : "text-slate-400"}`}>CORPORATE</span></span>}
     </span>
-  );
-}
-
-/** Bar atas untuk penyewa & karyawan. Di HP menu pindah ke bar bawah supaya mudah dijangkau jempol. */
-export function TopNav({ name, role, items }: { name: string; role: string; items: [string, string, string, string?][] }) {
-  const path = usePathname();
-  const active = (h: string) => path === h || path.startsWith(h + "/");
-  return (
-    <>
-      <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2">
-          <Link href={items[0][0]} className="shrink-0"><Logo /></Link>
-          <nav className="hidden flex-1 gap-1 overflow-x-auto md:flex">
-            {items.map(([h, l, ic]) => (
-              <Link key={h} href={h} aria-current={active(h) ? "page" : undefined}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${active(h) ? "bg-moss text-white" : "text-slate-600 hover:bg-paper"}`}><Icon n={ic} s={16} />{l}</Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2 text-sm">
-            <NotifBell />
-            <div className="hidden text-right leading-tight lg:block"><p className="max-w-[12rem] truncate font-semibold text-slate-700">{name}</p><p className="text-xs text-slate-400">{ROLE_LABEL[role]}</p></div>
-            <button onClick={logout} title="Keluar" className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold text-red-700 hover:bg-red-50"><Icon n="logout" s={18} /><span className="hidden sm:inline">Keluar</span></button>
-          </div>
-        </div>
-      </header>
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid border-t bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(0,0,0,0.05)] md:hidden print:hidden" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map(([h, l, ic, short]) => (
-          <Link key={h} href={h} aria-current={active(h) ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-semibold ${active(h) ? "text-moss" : "text-slate-500"}`}><Icon n={ic} s={22} /><span className="w-full truncate text-center">{short ?? l}</span></Link>
-        ))}
-      </nav>
-    </>
   );
 }
