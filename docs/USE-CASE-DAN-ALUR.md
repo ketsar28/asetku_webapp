@@ -1,42 +1,78 @@
-# Use Case dan Alur Sistem
+# Peran dan Alur Sistem
 
-## Aktor dan use case
-| Aktor | Use case utama |
+## Siapa melakukan apa
+
+| Peran | Yang dikerjakan |
 |---|---|
-| Penyewa | Daftar/masuk, lupa password, melihat katalog + spesifikasi + kalender ketersediaan, scan QR aset, memesan (keranjang), memilih asuransi, membayar (transfer, QRIS, saldo dompet), upload bukti, perpanjang sewa, membatalkan pesanan, melihat riwayat dan kwitansi, kelola dompet dan PIN, tarik saldo |
-| Staf gudang | Menyetujui/menolak pesanan, verifikasi bukti bayar, serah terima, pengembalian (kondisi, denda), berita acara, kelola aset (QR, foto, spesifikasi), perawatan, stock opname, proses penarikan saldo |
-| Admin | Seluruh fungsi staf, kelola akun dan peran, karyawan dan penggajian, laporan keuangan, persetujuan pengeluaran besar, membuka kembali periode, reset PIN |
-| Keuangan | Laporan keuangan, pajak (PPN), anggaran, rekonsiliasi, tutup buku, audit, mencatat transaksi (pengeluaran besar perlu persetujuan admin) |
+| **Penyewa** | Mendaftar, mencari aset, melihat kalender ketersediaan, menyewa dan membeli lewat keranjang, memilih asuransi, membayar, mengunggah bukti, memperpanjang, membatalkan, mengelola dompet dan PIN, menarik saldo, mengunduh kwitansi |
+| **Staf gudang** | Menyetujui atau menolak pesanan, memeriksa bukti bayar, serah terima, menerima pengembalian dan menetapkan denda kerusakan, mengelola aset, perawatan, stock opname, memproses penarikan saldo |
+| **Keuangan** | Arus kas, analitik, PPN, neraca, anggaran, rekonsiliasi, tutup buku, jejak audit, mencatat transaksi dan setoran modal |
+| **Karyawan** | Mengajukan lembur dan reimburse, mengelola profil. Tim Facility juga mengerjakan perawatan aset |
+| **Admin** | Semua fungsi di atas kecuali mengajukan lembur dan reimburse, ditambah akun pengguna, data karyawan, penggajian, persetujuan lembur, reimburse, dan pengeluaran besar, serta membuka kembali bulan yang sudah ditutup |
 
-## Alur sewa dan pembayaran
+## Alur sewa
+
 ```mermaid
 flowchart TD
-  A[Penyewa pilih aset & tanggal] --> B[Setuju S&K, ajukan sewa]
-  B --> C[Halaman pembayaran: pilih metode, opsi asuransi, PPN 11%]
-  C --> D{Metode}
-  D -->|Transfer/QRIS| E[Upload bukti] --> F{Admin verifikasi}
-  D -->|Saldo dompet + PIN| G[Lunas otomatis]
-  D -->|Tunai| H[Bayar saat serah terima]
-  F -->|Terima| G
-  F -->|Bukti tidak valid| C
-  F -->|Tolak pesanan + refund| R[Saldo dompet penyewa]
-  G --> I{Admin setujui pesanan?}
-  I -->|Ya| J[Serah terima + berita acara]
-  I -->|Tolak| R
-  J --> K[Pengembalian: cek kondisi, denda terlambat/kerusakan]
+  A[Pilih aset di katalog] --> B[Tentukan tanggal, ajukan]
+  B --> C[Halaman pembayaran: asuransi opsional, PPN 11%]
+  C --> D{Cara bayar}
+  D -->|Transfer / QRIS| E[Unggah bukti] --> F{Staf memeriksa}
+  D -->|Dompet + PIN| G[Lunas]
+  D -->|Tunai| H[Dibayar saat serah terima]
+  F -->|Diterima| G
+  F -->|Bukti keliru| C
+  F -->|Pesanan ditolak| R[Uang kembali ke dompet]
+  G --> I{Pesanan disetujui?}
+  H --> I
+  I -->|Ya| J[Serah terima dan berita acara]
+  I -->|Tidak, sudah lunas| R
+  J --> K[Pengembalian: cek kondisi, hitung denda]
   K --> L[Selesai, kwitansi]
-  C -. belum dibayar > 24 jam .-> X[Dibatalkan otomatis]
-  R --> W[Pakai untuk sewa berikutnya atau tarik ke bank dengan PIN]
+  J -. perpanjang .-> C
+  C -. lewat 24 jam belum dibayar .-> X[Dibatalkan otomatis]
+  R --> W[Dipakai lagi atau ditarik ke rekening]
 ```
 
-## Kejadian sistem dan efeknya pada laporan keuangan (bukti pencatatan otomatis)
-| Kejadian | Pencatatan otomatis |
+Dua pesanan untuk aset dan tanggal yang beririsan tidak bisa sama-sama lolos. Server mengunci data aset selama pemeriksaan jadwal, jadi permintaan kedua menunggu lalu ditolak.
+
+## Alur beli
+
+```mermaid
+flowchart LR
+  A[Keranjang beli] --> B[Ajukan: stok ditahan] --> C[Bayar] --> D[Disetujui] --> E[Serah terima] --> F[Aset terjual]
+  B -. ditolak, batal, atau tidak dibayar .-> G[Stok kembali ke katalog, uang kembali ke dompet]
+```
+
+## Alur perawatan
+
+```mermaid
+flowchart LR
+  A[Kondisi Rusak atau Perlu perawatan] --> B[Muncul di Perawatan Aset] --> C[Dikerjakan: biaya dan vendor] --> D[Selesai: kondisi Baik] --> E[Biaya masuk buku kas dan kartu finansial aset]
+```
+
+## Alur lembur dan reimburse
+
+```mermaid
+flowchart LR
+  A[Karyawan mengajukan + foto] --> B{Admin memeriksa}
+  B -->|Lembur disetujui| C[Masuk slip gaji] --> D[Gaji dibayar] --> E[Kas keluar]
+  B -->|Reimburse dibayar| E
+  B -->|Ditolak| F[Alasan dikirim ke karyawan]
+```
+
+## Apa yang tercatat otomatis di buku kas
+
+| Kejadian | Catatan |
 |---|---|
-| Aset baru dengan harga beli | Uang keluar "Pembelian aset" (investasi) |
-| Pembayaran sewa lunas | Uang masuk: pendapatan sewa, premi asuransi, PPN keluaran (dipisah) |
-| Denda terlambat / kerusakan | Uang masuk "Denda ..." |
-| Perawatan selesai | Uang keluar "Perawatan aset" |
-| Pesanan lunas lalu ditolak/dibatalkan | Uang keluar "Refund sewa" + saldo dompet penyewa bertambah |
-| Gaji dibayar | Uang keluar "Gaji karyawan" per karyawan |
-| Setoran PPN | Uang keluar "Setoran PPN" (mengurangi kewajiban, bukan beban) |
-| Akhir bulan | Laporan bulanan dikirim otomatis; periode dapat ditutup buku |
+| Sewa lunas | Masuk: pendapatan sewa, premi asuransi, dan PPN keluaran, masing-masing satu baris |
+| Aset terjual | Masuk: penjualan aset, premi asuransi, dan PPN keluaran |
+| Terlambat atau rusak | Masuk: denda keterlambatan atau denda kerusakan |
+| Pesanan lunas ditolak atau dibatalkan | Keluar: refund dan retur PPN; saldo dompet bertambah |
+| Aset baru dengan harga beli | Keluar: pembelian aset (investasi, bukan beban operasional) |
+| Perawatan selesai | Keluar: perawatan aset |
+| Gaji dan reimburse dibayar | Keluar: gaji karyawan, reimburse karyawan |
+| Setoran PPN | Keluar: mengurangi utang pajak, bukan beban |
+| Setoran modal (dicatat Keuangan) | Masuk: menambah kas dan ekuitas, bukan pendapatan |
+
+Transaksi pada bulan yang sudah ditutup tidak bisa ditambah, diubah, atau dibatalkan dari fitur mana pun.

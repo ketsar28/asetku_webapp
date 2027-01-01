@@ -1,41 +1,88 @@
-# Uji Alur, UAT, dan Perbandingan Manual vs Otomatis
+# Hasil Uji dan Lembar Uji Pengguna
 
-Sebelum pengujian: `npm run verify`, `npm run typecheck`, `npm run build` (atau `npm run check`), lalu `npm run db:seed`.
-Akun demo (password `Password123!`): admin@example.com, staff@example.com, finance@example.com, user@example.com.
+Dokumen ini punya tiga bagian: hasil uji yang sudah dijalankan, lembar uji bersama pengguna (UAT), dan lembar perbandingan dengan pencatatan manual. Bagian kedua dan ketiga sengaja kosong karena harus diisi dari orang dan pengukuran sungguhan.
 
-## A. Skenario uji fungsional (isi kolom Hasil: Lulus/Gagal)
-| Kode | Skenario | Langkah ringkas | Hasil diharapkan | Hasil |
+## A. Hasil uji fungsi
+
+Dijalankan 1 Januari 2027 pada mode produksi dengan database uji terpisah.
+
+| Jenis | Perintah | Hasil |
+|---|---|---|
+| Uji unit | `npm test` | 20 dari 20 lulus |
+| Uji alur lewat API | `BASE=http://localhost:3101 npm run test:alur` | 51 dari 51 pemeriksaan lulus |
+| Pemeriksaan tipe dan struktur | `npm run typecheck`, `npm run verify` | Lulus |
+| Penelusuran halaman | Semua tautan dibuka sebagai tamu dan kelima peran (93 alamat) | Semua terbuka; satu alamat yang memang sengaja salah menampilkan halaman 404 |
+
+Kolom **Cara**: *otomatis* berarti dicek oleh `scripts/uji-alur.mjs`, *manual* berarti dijalankan dan diperiksa dengan tangan.
+
+| Kode | Skenario | Yang diharapkan | Cara | Hasil |
 |---|---|---|---|---|
-| T01 | Daftar penyewa | Daftar dengan password tanpa angka, lalu dengan huruf+angka | Pertama ditolak, kedua berhasil | |
-| T02 | Batas login | Salah password 9 kali | Muncul pesan terlalu banyak percobaan | |
-| T03 | Lupa password | /forgot → buka tautan di terminal/email → set password baru | Bisa login dengan password baru; tautan tidak bisa dipakai ulang | |
-| T04 | Katalog | Cari aset, filter kategori, buka Detail | Spesifikasi dan kalender ketersediaan tampil | |
-| T05 | Scan QR | Katalog → Scan QR / ketik kode ELK-001 | Detail aset terbuka | |
-| T06 | Pesan | Pilih 2 aset, tanggal, centang S&K, ajukan | Masuk halaman pembayaran; total = sewa + PPN 11% | |
-| T07 | Asuransi | Centang asuransi di halaman pembayaran | Total bertambah (10% sewa, min Rp 5.000); bisa dibatalkan | |
-| T08 | Bayar manual | Transfer → upload bukti | Status "Menunggu verifikasi" | |
-| T09 | Verifikasi | Admin → Cek bukti → Terima | Lunas; masuk Laporan Keuangan (sewa, asuransi, PPN terpisah) | |
-| T10 | Tolak + refund | Pesanan lunas ditolak admin | Saldo dompet penyewa bertambah; ada baris "Refund sewa" | |
-| T11 | PIN dompet | Buat PIN; salah 5 kali | Dompet terkunci 15 menit | |
-| T12 | Bayar dengan saldo | Pilih "Saldo Dompet" + PIN | Lunas, saldo berkurang | |
-| T13 | Tarik saldo | Ajukan penarikan → admin tandai transfer | Status selesai; notifikasi terkirim | |
-| T14 | Serah terima | Admin → Serahkan; buka Berita acara | Status dipinjam; dokumen siap cetak | |
-| T15 | Perpanjang | Penyewa → Perpanjang → bayar → admin setujui & serahkan | Tanggal kembali induk bergeser; pengembalian induk menutup perpanjangan | |
-| T16 | Kembali + denda | Check-in terlambat + denda kerusakan | Denda tercatat di keuangan; aset kembali tersedia | |
-| T17 | Batas bayar | Jalankan cron reminders setelah 24 jam | Pesanan belum dibayar dibatalkan otomatis | |
-| T18 | Kwitansi | Buka Kwitansi pesanan lunas | Halaman kwitansi tampil dan bisa dicetak | |
-| T19 | Export | Export Excel (keuangan, aset, sewa, karyawan, gaji) | File .xlsx terbuka; angka bisa dijumlahkan | |
-| T20 | Penggajian | Buat slip → ubah → bayar | Slip lunas; baris "Gaji karyawan" masuk keuangan | |
-| T21 | Tutup buku | Tutup bulan lalu → coba catat transaksi bertanggal bulan itu | Ditolak dengan pesan periode ditutup | |
-| T22 | Void | Batalkan transaksi manual dengan alasan | Hilang dari laporan; muncul di Audit | |
-| T23 | Persetujuan | Akun Keuangan catat pengeluaran ≥ Rp 5 juta | Menunggu admin; admin menyetujui | |
-| T24 | PPN | Tab Pajak → catat setoran | Sisa PPN berkurang; status Lunas | |
-| T25 | Rekonsiliasi | Isi saldo aktual berbeda dari buku | Selisih ditandai dan muncul di peringatan | |
-| T26 | Stock opname | Mulai sesi → scan beberapa aset → tutup | Yang tidak discan menjadi "Hilang" | |
-| T27 | Hak akses | Penyewa membuka /finance, /users | Dialihkan; API menolak | |
-| T28 | Backup | `npm run db:backup` | File .sql dibuat di folder backups | |
+| T01 | Daftar akun | Password lemah ditolak; password huruf + angka diterima | Otomatis | Lulus |
+| T02 | Salah password berulang | Percobaan dibatasi | Otomatis | Lulus |
+| T03 | Lupa password | Password baru bisa dipakai; tautan hanya berlaku sekali | Manual | Lulus |
+| T04 | Detail aset | Spesifikasi tampil, harga beli tidak bocor ke penyewa | Otomatis | Lulus |
+| T06 | Pesan aset | Total = sewa + PPN 11%; tanggal beririsan ditolak; dari tiga pesanan serentak hanya satu lolos | Otomatis | Lulus |
+| T07 | Asuransi | Bertambah 10% dari sewa, minimal Rp 5.000 | Otomatis | Lulus |
+| T08 | Unggah bukti | Wajib untuk transfer; status menunggu verifikasi; bukti tidak bisa dibuka penyewa lain | Otomatis | Lulus |
+| T09 | Verifikasi bayar | Lunas; sewa, asuransi, dan PPN tercatat terpisah | Otomatis | Lulus |
+| T10 | Tolak pesanan lunas | Uang kembali penuh ke dompet; menolak dua kali tidak menggandakan refund | Otomatis | Lulus |
+| T11 | PIN dompet | PIN mudah ditebak ditolak; PIN salah ditolak | Otomatis | Lulus |
+| T12 | Bayar dengan saldo | Lunas, saldo berkurang | Otomatis | Lulus |
+| T13 | Tarik saldo | Saldo berkurang; admin menandai sudah ditransfer | Otomatis | Lulus |
+| T14 | Serah terima | Aset dipinjam; berita acara bernomor resmi | Otomatis | Lulus |
+| T15 | Perpanjang sewa | Tagihan baru terbentuk; permintaan kedua ditolak | Otomatis | Lulus |
+| T16 | Kembali dalam keadaan rusak | Denda masuk kas; aset hilang dari katalog | Otomatis | Lulus |
+| T17 | Tugas terjadwal | Permintaan tanpa kunci ditolak | Otomatis | Lulus |
+| T17 | Batas bayar 24 jam | Sewa dan pembelian yang tidak dibayar dibatalkan; stok kembali tersedia | Manual | Lulus setelah diperbaiki |
+| T18 | Kwitansi | Tampil dengan nomor resmi | Otomatis | Lulus |
+| T19 | Ekspor Excel data sewa | Berkas terunduh | Otomatis | Lulus |
+| T20 | Penggajian | Slip memuat lembur, dibayar, masuk kas | Otomatis | Lulus |
+| T21 | Tutup buku | Transaksi pada bulan tertutup ditolak; hanya admin yang bisa membuka | Otomatis | Lulus |
+| T22 | Batalkan transaksi | Hilang dari laporan, tersimpan di jejak audit | Otomatis | Lulus |
+| T23 | Pengeluaran besar | Menunggu persetujuan admin | Otomatis | Lulus |
+| T24 | Setoran PPN | Setoran melebihi sisa ditolak; setoran pas membuat sisa nol | Otomatis | Lulus |
+| T25 | Rekonsiliasi | Selisih dihitung server | Otomatis | Lulus |
+| T26 | Stock opname | Yang ditandai ditemukan, sisanya tercatat hilang | Otomatis | Lulus |
+| T27 | Hak akses | Halaman dan API menolak peran yang tidak berhak | Otomatis | Lulus |
+| T28 | Backup | File `.sql` terbentuk | Manual | Lulus |
+| T29 | Setoran modal | Dicatat sebagai modal, bukan pendapatan | Otomatis | Lulus |
+| T30 | Arus kas per aset | Hanya transaksi aset itu yang tampil | Otomatis | Lulus |
+| T31 | Ganti password | Perangkat lain langsung keluar | Otomatis | Lulus |
+| T32 | Batas data karyawan | Karyawan tidak bisa membuka data sewa | Otomatis | Lulus |
+| T33 | Beli aset | Stok ditahan, selesai sampai serah terima, penjualan dan PPN masuk kas | Otomatis | Lulus |
+| T34 | Lembur | Nominal sesuai rumus; pengajuan kedua pada hari yang sama ditolak | Otomatis | Lulus |
+| T35 | Reimburse | Dibayar dan masuk kas keluar | Otomatis | Lulus |
 
-## B. UAT (System Usability Scale, skala 1–5: 1 = sangat tidak setuju, 5 = sangat setuju)
+T05 (pindai QR) dihapus bersama fiturnya.
+
+### Yang ditemukan dan diperbaiki pada putaran ini
+
+| Temuan | Perbaikan |
+|---|---|
+| Halaman sangat lambat saat peragaan. Halaman yang baru pertama dibuka memerlukan 22,7 detik | Penyebabnya mode pengembangan, yang merakit halaman saat dibuka. Peragaan kini memakai mode produksi: halaman selesai dikirim server dalam 0,05–0,23 detik |
+| Tautan yang salah menampilkan halaman kosong atau bahasa Inggris | Halaman 404, akses ditolak, dan gangguan kini berbahasa Indonesia dan punya tombol kembali |
+| Data yang dikirim ke browser terlalu besar (daftar aset 353 KB, sewa 225 KB, keuangan 344 KB) | Hanya kolom yang dipakai yang dikirim: 144 KB, 140 KB, dan 23 KB |
+| Tombol aksi di tabel sewa dan pesanan beli keluar dari layar | Kolom diringkas |
+| Filter aset diabaikan bila diketik sebelum daftar selesai dimuat | Filter kini menunggu daftarnya |
+| Pesanan beli yang lewat batas bayar baru batal saat halaman Pesanan dibuka, jadi stok tertahan | Pembatalan ikut dijalankan tugas terjadwal |
+| Kas pada data contoh bernilai minus | Setoran modal awal ditambahkan dan masuk neraca |
+
+## B. Lembar uji pengguna
+
+Minta peserta di luar tim menyelesaikan tugas berikut tanpa dibantu. Catat selesai atau tidak, waktu, dan ucapan atau kebingungan mereka.
+
+| Peran | Tugas | Selesai (Ya/Tidak) | Waktu | Catatan |
+|---|---|---|---|---|
+| Penyewa | Sewa satu kamera selama tiga hari dan bayar dengan transfer | | | |
+| Penyewa | Cari kwitansi dari sewa yang sudah selesai | | | |
+| Staf | Periksa bukti bayar, setujui, lalu serahkan aset | | | |
+| Staf | Terima kembali aset yang rusak dan isi dendanya | | | |
+| Keuangan | Temukan pemasukan dari satu aset selama tiga bulan terakhir | | | |
+| Keuangan | Tutup buku bulan lalu | | | |
+| Karyawan | Ajukan lembur kemarin lengkap dengan foto | | | |
+
+Setelah itu peserta mengisi *System Usability Scale*. Nilai 1 = sangat tidak setuju, 5 = sangat setuju.
+
 1. Saya ingin sering menggunakan sistem ini.
 2. Saya merasa sistem ini terlalu rumit.
 3. Saya merasa sistem ini mudah digunakan.
@@ -47,13 +94,22 @@ Akun demo (password `Password123!`): admin@example.com, staff@example.com, finan
 9. Saya merasa percaya diri menggunakan sistem ini.
 10. Saya perlu belajar banyak hal sebelum bisa memakai sistem ini.
 
-Skor SUS: untuk butir ganjil (1,3,5,7,9) nilai = skor − 1; untuk butir genap (2,4,6,8,10) nilai = 5 − skor. Jumlahkan semua nilai, kalikan 2,5. Rata-rata ≥ 68 dianggap di atas rata-rata; ≥ 80 baik. Gunakan minimal 5–10 responden per peran (penyewa, staf, admin, keuangan).
+**Menghitung skor:** butir ganjil = jawaban − 1, butir genap = 5 − jawaban. Jumlahkan, lalu kalikan 2,5. Nilai 68 adalah rata-rata umum; 80 ke atas tergolong baik. Usahakan minimal lima peserta.
 
-## C. Perbandingan pencatatan manual vs otomatis
-| Metrik | Cara pengukuran | Manual | Otomatis (AsetKu) |
+| Peserta | Peran | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Skor |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | | | | | |
+| | | | | | | | | | | | | |
+| | | | | | | | | | | | | |
+| | | | | | | | | | | | | |
+| | | | | | | | | | | | | |
+
+## C. Dibandingkan dengan pencatatan manual
+
+| Ukuran | Cara mengukur | Manual | AsetKu |
 |---|---|---|---|
-| Waktu mencatat satu transaksi sewa sampai masuk laporan | Stopwatch, minimal 10 transaksi, ambil rata-rata | | |
+| Waktu mencatat satu sewa sampai masuk laporan | Stopwatch, rata-rata dari 10 transaksi | | |
 | Waktu menyusun laporan bulanan | Dari mulai sampai laporan jadi | | |
-| Jumlah kesalahan pencatatan | Bandingkan dengan bukti (kwitansi/mutasi) per 100 transaksi | | |
-| Selisih saldo saat rekonsiliasi | Saldo buku vs mutasi bank | | |
-| Keterlacakan perubahan | Dapat diketahui siapa/kapan mengubah (Ya/Tidak) | | |
+| Kesalahan per 100 transaksi | Cocokkan dengan kwitansi atau mutasi bank | | |
+| Selisih saldo | Saldo catatan dibanding saldo rekening | | |
+| Riwayat perubahan | Bisa diketahui siapa mengubah apa dan kapan (Ya/Tidak) | | |
