@@ -24,7 +24,7 @@ export default function Maintenance() {
           {broken.length > 1 && <button className="btn" onClick={() => { setFixDone(false); setFix(broken.slice(0, 50)); }}>Perbaiki semua ({Math.min(broken.length, 50)})</button>}
         </div>
         {broken.length === 0 ? <Empty text="Semua aset dalam kondisi baik atau sedang dalam perawatan." /> :
-        <div className="max-h-96 overflow-auto"><table className="cards-sm w-full text-sm"><thead className="sticky top-0 border-b border-slate-200 bg-white"><tr>{["Kode", "Aset", "Kategori", "Lokasi", "Kondisi", "Sejak", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
+        <div className="max-h-96 overflow-auto print:max-h-none max-xl:bg-slate-50 max-xl:p-3"><table className="cards-sm w-full text-sm"><thead className="sticky top-0 border-b border-slate-200 bg-white"><tr>{["Kode", "Aset", "Kategori", "Lokasi", "Kondisi", "Sejak", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{broken.map((a) => <tr key={a.id} className="transition hover:bg-slate-50/70"><td className="td whitespace-nowrap font-mono text-xs text-slate-500">{a.assetCode}</td><td className="td font-semibold text-ink">{a.name}</td><td className="td">{a.category.name}</td><td className="td">{a.location ?? "-"}</td><td className="td whitespace-nowrap"><Badge v={a.condition} /></td><td className="td whitespace-nowrap text-slate-500">{tgl(a.updatedAt)}</td>
             <td className="td text-right"><button className="btn !px-3 !py-1.5 !text-[13px]" onClick={() => { setFixDone(false); setFix([a]); }}>Perbaiki</button></td></tr>)}</tbody></table></div>}
       </div>

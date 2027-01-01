@@ -8,7 +8,7 @@ body{@apply bg-paper text-slate-800 antialiased}
 .btn-ghost{@apply inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition duration-200 hover:border-slate-400 hover:bg-slate-50 active:scale-[.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss print:hidden}
 .btn-danger{@apply text-red-700 hover:border-red-300 hover:bg-red-50}
 .inp{@apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm transition focus:border-moss focus:outline-none focus:ring-2 focus:ring-moss/20}
-.card{@apply rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(20,52,47,.04)]}
+.card{@apply min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(20,52,47,.04)]}
 .card-hover{@apply transition duration-300 hover:-translate-y-1 hover:border-moss/40 hover:shadow-[0_12px_28px_-12px_rgba(20,52,47,.28)]}
 .th{@apply px-3 py-2.5 text-left text-xs font-semibold text-slate-500}
 .td{@apply px-3 py-2.5 align-middle}
@@ -47,14 +47,24 @@ body{@apply bg-paper text-slate-800 antialiased}
 @media print{.reveal{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
-/* Tabel "cards-sm": di HP tiap baris jadi kartu, judul kolom tampil sebagai label (diisi TableCards.tsx) */
-@media (max-width:767px){
-table.cards-sm,table.cards-sm>tbody,table.cards-sm>tbody>tr,table.cards-sm>tbody>tr>td{display:block;width:100%!important;min-width:0!important}
+/* Tabel "cards-sm": di HP dan tablet tiap baris jadi kartu, judul kolom tampil sebagai label (diisi TableCards.tsx).
+   Hanya untuk layar; hasil cetak tetap berupa tabel. */
+@media screen and (max-width:1279px){
+.card:has(>table.cards-sm){max-height:none;overflow:visible;border:0;background:none;box-shadow:none}
+.card:has(>table.cards-sm)>p{padding:0 0 .6rem}
+table.cards-sm,table.cards-sm>tfoot,table.cards-sm>tfoot>tr,table.cards-sm>tbody>tr,table.cards-sm>tbody>tr>td,table.cards-sm>tfoot>tr>td{display:block;width:100%!important;min-width:0!important}
 table.cards-sm>thead{display:none}
-table.cards-sm>tbody{border:0!important}
-table.cards-sm>tbody>tr{margin-bottom:.75rem;border:1px solid #e2e8f0!important;border-radius:.75rem;background:#fff;padding:.25rem 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-table.cards-sm>tbody>tr>td{display:flow-root;padding:.45rem .9rem!important;text-align:right;white-space:normal!important}
-table.cards-sm>tbody>tr>td::before{content:attr(data-label);float:left;max-width:45%;margin-right:.75rem;padding-top:.15rem;text-align:left;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
+table.cards-sm>tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;border:0!important}
+table.cards-sm>tbody>tr{border:1px solid #e2e8f0!important;border-radius:.75rem;background-color:#fff;padding:.25rem 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+table.cards-sm>tfoot{margin-top:.75rem;border-radius:.75rem}
+table.cards-sm>tbody>tr>td,table.cards-sm>tfoot>tr>td{display:flow-root;padding:.45rem .9rem!important;text-align:right;white-space:normal!important}
+table.cards-sm>tbody>tr>td>.flex{justify-content:flex-end}
+table.cards-sm>tbody>tr>td>.btn,table.cards-sm>tbody>tr>td>.btn-ghost{margin-top:.15rem;margin-bottom:.15rem}
+table.cards-sm>tbody>tr>td:empty,table.cards-sm>tfoot>tr>td:empty{display:none}
+table.cards-sm>tbody>tr>td::before,table.cards-sm>tfoot>tr>td::before{content:attr(data-label);float:left;max-width:45%;margin-right:.75rem;padding-top:.15rem;text-align:left;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
 table.cards-sm>tbody>tr>td[data-label=""]::before{display:none}
 table.cards-sm>tbody>tr>td:first-child{border-bottom:1px solid #f1f5f9;padding-bottom:.6rem!important;margin-bottom:.15rem}
 }
+@media screen and (min-width:640px) and (max-width:1279px){table.cards-sm>tbody{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media screen and (min-width:1280px) and (max-width:1535px){table.cards-sm .th,table.cards-sm .td{padding-left:.5rem;padding-right:.5rem}}
+@media print{.card{max-height:none!important;overflow:visible!important}}

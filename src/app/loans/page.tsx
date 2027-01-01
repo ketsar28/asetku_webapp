@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { confirmDialog, promptDialog } from "../dialog";
 import { useRouter, useSearchParams } from "next/navigation";
+import { flushSync } from "react-dom";
 import { useEffect, useState } from "react";
 import { useMe } from "../session";
 import { thumb } from "@/lib/asset-photo";
@@ -35,7 +36,8 @@ export default function Loans() {
   const verify = (action: string, note?: string) => api(`/api/loans/${ver.id}/verify`, "POST", { action, note }).then(() => { setVer(null); load(); }).catch((x) => { setErr(x.message); setVer(null); });
   const pay = (id: number) => api("/api/payments", "POST", { loanId: id }).then((d) => { location.href = d.redirectUrl; }).catch((x) => setErr(x.message));
   const act = (id: number, action: string) => action === "approve" || (action === "checkout" && (!Number(rows.find((x) => x.id === id)?.rentalFee) || rows.find((x) => x.id === id)?.paymentStatus === "paid")) ? api(`/api/loans/${id}`, "POST", { action }).then(load).catch((x) => setErr(x.message)) : setDlg({ id, action });
-  const shown = rows.filter((r) => !filter || r.status === filter);
+  const shown = rows.filter((r) => !filter || r.status === filter), [batas, setBatas] = useState(30);
+  useEffect(() => { const semua = () => flushSync(() => setBatas(9999)); addEventListener("beforeprint", semua); return () => removeEventListener("beforeprint", semua); }, []); // cetakan memuat semua baris
   // ---- Pesanan banyak aset (satu keranjang): aksi sekali tekan untuk semua aset
   const batch = (action: string, items: any[], per: any = {}, body: any = {}) => api("/api/loans/batch", "POST", { action, items: items.map((x) => ({ id: x.id, ...(per[x.id] ?? {}) })), ...body })
     .then((r) => { setErr(r.failed?.length ? `${r.done} berhasil, ${r.failed.length} gagal: ${Array.from(new Set(r.failed.map((f: any) => f.error))).join("; ")}` : ""); load(); }).catch((x) => setErr(x.message));
@@ -58,7 +60,7 @@ export default function Loans() {
     const payable = g.some((x) => ["pending", "approved"].includes(x.status) && x.paymentStatus === "unpaid" && Number(x.rentalFee) > 0), hand = g.some((x) => ["approved", "on_loan", "overdue", "returned"].includes(x.status));
     return (
       <tr key={r0.groupNo} className="align-top transition hover:bg-slate-50/70">
-        <td className="td !py-3.5 min-w-[280px]"><p className="mb-1.5 flex items-center gap-2 font-mono text-xs text-slate-500 max-md:justify-end">{r0.groupNo}<span className="rounded-full bg-emerald-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-moss">{g.length} aset</span></p>{(() => {
+        <td className="td !py-3.5 min-w-[280px]"><p className="mb-1.5 flex items-center gap-2 font-mono text-xs text-slate-500 max-xl:justify-end print:justify-start">{r0.groupNo}<span className="rounded-full bg-emerald-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-moss">{g.length} aset</span></p>{(() => {
           const isOpen = !!openG[r0.groupNo], many = g.length > 3, list = many && !isOpen ? g.slice(0, 3) : g;
           const sum = Object.entries(g.reduce((m: Record<string, number>, x) => { m[x.status] = (m[x.status] ?? 0) + 1; return m; }, {}));
           return <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50/60">
@@ -87,7 +89,7 @@ export default function Loans() {
     );
   };
   const rowOf = (r: any) => (
-    <tr key={r.id} className="align-top transition hover:bg-slate-50/70"><td className="td !py-3.5"><span className="flex items-center gap-3 max-md:justify-end"><img src={thumb(r.asset.imageUrl) || "/logo.png"} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" /><span className="text-left"><span className="block font-semibold text-ink">{r.asset.name}</span><span className="font-mono text-xs text-slate-500">{r.requestNumber}</span></span></span></td>{staff && <td className="td !py-3.5 font-medium text-slate-700">{r.user.name}</td>}
+    <tr key={r.id} className="align-top transition hover:bg-slate-50/70"><td className="td !py-3.5"><span className="flex items-center gap-3 max-xl:justify-end print:justify-start"><img src={thumb(r.asset.imageUrl) || "/logo.png"} alt="" loading="lazy" className="h-11 w-11 max-w-none shrink-0 rounded-lg object-cover" /><span className="text-left"><span className="block font-semibold text-ink">{r.asset.name}</span><span className="font-mono text-xs text-slate-500">{r.requestNumber}</span></span></span></td>{staff && <td className="td !py-3.5 font-medium text-slate-700">{r.user.name}</td>}
               <td className="td !py-3.5 whitespace-nowrap"><span className="block">{tgl(r.startDate)}</span><span className="block text-xs text-slate-400">s/d {tgl(r.expectedReturnDate)}</span></td><td className="td !py-3.5">{sb(<Badge v={r.status} />)}</td>
               <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{Number(r.rentalFee) ? <>{rp(due(r))}{Number(r.vatAmount) > 0 && <span className="block text-xs font-normal text-slate-500">termasuk PPN{r.insurance ? " + asuransi" : ""}</span>}</> : <span className="font-medium text-slate-500">Gratis</span>}{Number(r.rentalFee) > 0 && <span className="mt-1 block"><Badge v={r.paymentStatus} /></span>}{Number(r.fineAmount) > 0 && <span className="mt-1 block text-xs text-red-700">Denda {rp(r.fineAmount)}</span>}</td>
               <td className="td !py-3.5 min-w-[200px]"><div className="flex flex-wrap items-center justify-end gap-1.5">{!staff && (r.status === "pending" || r.status === "approved") && r.paymentStatus === "unpaid" && Number(r.rentalFee) > 0 && <Link className={B} href={`/checkout?${r.groupNo ? `group=${r.groupNo}` : `loan=${r.id}`}`}>Bayar</Link>}{!staff && r.status === "pending" && <button className={D} onClick={async () => (await confirmDialog({ title: "Batalkan pengajuan ini?", message: "Kalau sudah dibayar, uangnya dikembalikan ke Saldo Dompet.", tone: "danger", confirmText: "Batalkan pengajuan", cancelText: "Kembali" })) && api(`/api/loans/${r.id}`, "DELETE").then(load).catch((x) => setErr(x.message))}>Batalkan</button>}{!r.extensionOf && r.status === "on_loan" && <button className={G} onClick={() => setExt(r)}>Perpanjang</button>}{["approved", "on_loan", "overdue", "returned"].includes(r.status) && <a className={G} href={`/api/loans/${r.id}/handover`} target="_blank" rel="noreferrer">Berita acara</a>}{r.proofUrl && <a className={G} href={`${r.proofUrl}?download=1`}>Unduh bukti</a>}{["paid", "refunded"].includes(r.paymentStatus) && <a className={G} href={`/api/loans/${r.id}/receipt`} target="_blank" rel="noreferrer">Kwitansi</a>}{staff && r.paymentStatus === "verifying" && <button className={B} onClick={() => setVer(r)}>Cek bukti</button>}{staff && r.paymentStatus === "refund_due" && <button className={B} onClick={() => setDlg({ id: r.id, action: "refund" })}>Proses refund</button>}{staff && (r.extensionOf && r.status === "on_loan" ? [] : actions[r.status] ?? []).map(([a, l]) => <button key={a} className={a === "reject" ? D : B} onClick={() => act(r.id, a)}>{l}</button>)}</div></td></tr>
@@ -99,14 +101,15 @@ export default function Loans() {
         {staff && <a className="btn-ghost" href="/api/export?type=loans">Export Excel</a>}<button className="btn-ghost" onClick={() => print()}>Cetak / PDF</button></div>
       <div className="flex flex-wrap gap-2 print:hidden" role="tablist" aria-label="Filter status">
         {TABS.map(([v, l]) => { const n = v ? rows.filter((r) => r.status === v).length : rows.length, on = filter === v;
-          return <button key={v || "all"} role="tab" aria-selected={on} onClick={() => setFilter(v)} className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${on ? "border-ink bg-ink text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{l}<span className={`rounded-full px-1.5 text-xs font-semibold ${on ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>{n}</span></button>; })}
+          return <button key={v || "all"} role="tab" aria-selected={on} onClick={() => { setFilter(v); setBatas(30); }} className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${on ? "border-ink bg-ink text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{l}<span className={`rounded-full px-1.5 text-xs font-semibold ${on ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>{n}</span></button>; })}
       </div>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="card max-h-[75vh] overflow-auto p-0 shadow-sm">
         {!ready ? <Loading rows={6} /> : shown.length === 0 ? <Empty text={filter ? "Tidak ada sewa dengan status ini." : "Belum ada sewa."} /> :
         <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["Aset", ...(staff ? ["Penyewa"] : []), "Periode", "Status", "Tagihan", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
-          <tbody className="divide-y divide-slate-100">{groups.map((g) => (g.length > 1 ? groupRow(g) : rowOf(g[0])))}</tbody></table>}
+          <tbody className="divide-y divide-slate-100">{groups.slice(0, batas).map((g) => (g.length > 1 ? groupRow(g) : rowOf(g[0])))}</tbody></table>}
       </div>
+      {groups.length > batas && <button className="btn-ghost mx-auto block print:hidden" onClick={() => setBatas(batas + 30)}>Tampilkan {Math.min(30, groups.length - batas)} sewa lagi dari {groups.length - batas}</button>}
       {bd && <Modal title={bd.action === "reject" ? `Tolak ${bd.items.length} aset` : bd.action === "checkout" ? `Serahkan ${bd.items.length} aset & terima pembayaran` : `Terima pengembalian ${bd.items.length} aset`} onClose={() => setBd(null)}>
         <form onSubmit={sendBatch} className="space-y-3">
           <ul className="rounded-lg border bg-paper p-3 text-sm">{bd.items.map((x) => <li key={x.id}>• {x.asset.name} <span className="text-xs text-slate-500">({x.asset.assetCode})</span></li>)}</ul>
