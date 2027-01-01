@@ -12,6 +12,7 @@ Dijalankan 1 Januari 2027 pada mode produksi dengan database uji terpisah. Setel
 | Uji alur lewat API | `BASE=http://localhost:3101 npm run test:alur` | 51 dari 51 pemeriksaan lulus |
 | Pemeriksaan tipe dan struktur | `npm run typecheck`, `npm run verify` | Lulus |
 | Penelusuran halaman | Semua tautan dibuka sebagai tamu dan kelima peran (93 alamat) | Semua terbuka; satu alamat yang memang sengaja salah menampilkan halaman 404 |
+| Tampilan di berbagai layar | Semua halaman utama dan jendela isian dibuka di lebar 320, 360, 390, 768, 1024, 1280, 1366, dan 1920 piksel | Tidak ada tulisan bertumpuk atau terpotong, dan halaman tidak bergeser ke samping |
 
 Kolom **Cara**: *otomatis* berarti dicek oleh `scripts/uji-alur.mjs`, *manual* berarti dijalankan dan diperiksa dengan tangan.
 
@@ -66,6 +67,16 @@ T05 (pindai QR) dihapus bersama fiturnya.
 | Filter aset diabaikan bila diketik sebelum daftar selesai dimuat | Filter kini menunggu daftarnya |
 | Pesanan beli yang lewat batas bayar baru batal saat halaman Pesanan dibuka, jadi stok tertahan | Pembatalan ikut dijalankan tugas terjadwal |
 | Kas pada data contoh bernilai minus | Setoran modal awal ditambahkan dan masuk neraca |
+
+### Tampilan di HP, tablet, dan laptop
+
+Yang diperbaiki setelah pemeriksaan tampilan:
+
+- Nominal besar keluar dari kartunya di HP dan tablet. Ukuran hurufnya sekarang mengikuti lebar kartu.
+- Tabel harus digeser ke samping, sehingga tombol seperti *Tutup buku* dan *Simpan* tidak terlihat. Di bawah 1280 piksel, tiap baris tampil sebagai kartu.
+- Gambar di tabel aset menimpa kolom sebelahnya di tablet.
+- Dua kartu di halaman depan saling menutupi di HP kecil.
+- Notifikasi singkat menutupi jendela isian yang baru dibuka.
 
 ## B. Lembar uji pengguna
 
