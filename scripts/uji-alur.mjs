@@ -14,6 +14,7 @@ class Sesi {
   }
   async masuk(email, password = DEMO) { const r = await this.kirim("/api/auth/login", "POST", { email, password }); if (r.s !== 200) throw new Error(`Masuk ${email}: ${JSON.stringify(r.d)}`); return this; }
 }
+const sendiri = (to) => new URL(to, BASE).origin === new URL(BASE).origin; // pengalihan tidak boleh ke alamat internal server
 const hari = (n) => new Date(Date.now() + 7 * 3600e3 + n * 86400e3).toISOString().slice(0, 10), acak = Date.now().toString(36);
 const gambar = () => { const f = new FormData(); f.append("file", new Blob([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")]), "bukti.png"); return f; };
 
@@ -94,8 +95,8 @@ const buku = (await uang.kirim("/api/finance/reconcile")).d.balances.find((x) =>
 const op = (await staf.kirim("/api/stock-opname", "POST", { name: `Uji ${acak}` })).d, kode = (await staf.kirim("/api/assets")).d.find((x) => x.status === "available").assetCode; const ada = await staf.kirim(`/api/stock-opname/${op.id}`, "POST", { code: kode.toLowerCase() }), asing = await staf.kirim(`/api/stock-opname/${op.id}`, "POST", { code: "TIDAK-ADA" }); r = await staf.kirim(`/api/stock-opname/${op.id}`, "PATCH");
 const hasil = (await staf.kirim(`/api/stock-opname/${op.id}`)).d.items; cek("T26", "Stock opname: yang ditandai ditemukan, sisanya tercatat hilang", ada.s === 200 && asing.s === 404 && hasil.filter((i) => i.status === "found").length === 1 && r.d.missing === hasil.length - 1, [ada, asing.s, r]);
 
-for (const [s, p, n] of [[sewa, "/finance", "penyewa"], [sewa, "/users", "penyewa"], [uang, "/assets", "keuangan"]]) { r = await s.kirim(p); cek("T27", `Halaman ${p} tertutup untuk ${n}`, r.s === 307 && r.to?.includes("/akses-ditolak"), r.to); }
-r = await sewa.kirim("/api/users"); cek("T27", "API pengguna menolak penyewa", r.s === 403, r.s); r = await new Sesi().kirim("/loans"); cek("T27", "Tamu diarahkan ke halaman masuk", r.s === 307 && r.to?.includes("/login?next="), r.to);
+for (const [s, p, n] of [[sewa, "/finance", "penyewa"], [sewa, "/users", "penyewa"], [uang, "/assets", "keuangan"]]) { r = await s.kirim(p); cek("T27", `Halaman ${p} tertutup untuk ${n}`, r.s === 307 && r.to?.includes("/akses-ditolak") && sendiri(r.to), r.to); }
+r = await sewa.kirim("/api/users"); cek("T27", "API pengguna menolak penyewa", r.s === 403, r.s); r = await new Sesi().kirim("/loans"); cek("T27", "Tamu diarahkan ke halaman masuk", r.s === 307 && r.to?.includes("/login?next=") && sendiri(r.to), r.to);
 const hp = await new Sesi().masuk(email, "Rahasia123"); await sewa.kirim("/api/profile", "PATCH", { currentPassword: "Rahasia123", newPassword: "Rahasia456" }); r = await hp.kirim("/api/wallet"); cek("T31", "Ganti password mengeluarkan perangkat lain", r.s === 401 && (await sewa.kirim("/api/wallet")).s === 200, r.s);
 const budi = await new Sesi().masuk("budi@asetku.org", KARYAWAN); r = await budi.kirim("/api/loans"); cek("T32", "Karyawan tidak bisa membuka data sewa", r.s === 403, r.s);
 const salah = new Sesi(); let batas = 0; for (let i = 0; i < 10; i++) { r = await salah.kirim("/api/auth/login", "POST", { email: `salah-${acak}@example.com`, password: "x" }); if (r.s === 429) batas++; } cek("T02", "Percobaan masuk berulang dibatasi", batas > 0, r);

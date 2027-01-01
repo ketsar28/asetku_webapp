@@ -3,11 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { activeSession } from "@/lib/api";
 import { docNo } from "@/lib/docno";
 import { esc, htmlPage, rpS as rp, tglWIB as dt } from "@/lib/html";
+import { alamat } from "@/lib/alamat";
 const page = (b: string, st = 200) => htmlPage("Bukti Pembelian", b, st, "private, no-store");
 const PAY: Record<string, string> = { cash: "Tunai", transfer: "Transfer Bank", qris: "QRIS", wallet: "Saldo Dompet" };
 /** Bukti pembelian dan berita acara serah terima aset, siap cetak untuk ditandatangani. */
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const s = await activeSession(); if (!s) return NextResponse.redirect(new URL("/login", req.url));
+  const s = await activeSession(); if (!s) return NextResponse.redirect(alamat(req, "/login"));
   const p = await prisma.purchase.findUnique({ where: { id: Number(params.id) }, include: { user: { select: { name: true, phone: true, email: true } } } });
   if (!p || (!["admin", "staff"].includes(s.role) && p.userId !== s.id)) return page("<p>Bukti pembelian tidak ditemukan.</p>", 404);
   const all = !!new URL(req.url).searchParams.get("all") && !!p.groupNo;

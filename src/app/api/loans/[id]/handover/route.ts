@@ -4,11 +4,12 @@ import { activeSession } from "@/lib/api";
 import { FINE_PER_DAY } from "@/lib/pricing";
 import { docNo } from "@/lib/docno";
 import { esc, htmlPage, tglWIB as dt } from "@/lib/html";
+import { alamat } from "@/lib/alamat";
 const KONDISI: Record<string, string> = { good: "Baik", damaged: "Rusak", maintenance: "Perlu perawatan" };
 const page = (b: string, st = 200) => htmlPage("Berita Acara", b, st);
 /** Berita acara serah terima / pengembalian aset, siap cetak untuk ditandatangani. */
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const s = await activeSession(); if (!s) return NextResponse.redirect(new URL("/login", req.url));
+  const s = await activeSession(); if (!s) return NextResponse.redirect(alamat(req, "/login"));
   const l = await prisma.loanRequest.findUnique({ where: { id: Number(params.id) }, include: { asset: { include: { category: true } }, user: { select: { name: true, phone: true, email: true } } } });
   if (!l || (!["admin", "staff"].includes(s.role) && l.userId !== s.id)) return page("<p>Berita acara tidak ditemukan.</p>", 404);
   const specs = (l.asset.specs ?? "").split("\n").filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("") || "<li>-</li>";

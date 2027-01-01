@@ -5,10 +5,11 @@ import { due } from "@/lib/pricing";
 import { terbilang } from "@/lib/payroll";
 import { docNo } from "@/lib/docno";
 import { esc, htmlPage, rpS as rp, tglWIB as dt } from "@/lib/html";
+import { alamat } from "@/lib/alamat";
 /** Kwitansi dibuat langsung di server (HTML siap cetak). Tidak bergantung pada halaman React, jadi selalu bisa dibuka. */
 const page = (body: string, status = 200) => htmlPage("Kwitansi", body, status);
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const s = await activeSession(); if (!s) return NextResponse.redirect(new URL("/login", req.url));
+  const s = await activeSession(); if (!s) return NextResponse.redirect(alamat(req, "/login"));
   const l = await prisma.loanRequest.findUnique({ where: { id: Number(params.id) }, include: { asset: true, user: { select: { name: true } } } });
   if (!l || (!["admin", "staff"].includes(s.role) && l.userId !== s.id)) return page("<p>Kwitansi tidak ditemukan.</p>", 404);
   if (!["paid", "refunded"].includes(l.paymentStatus)) return page("<p>Kwitansi tersedia setelah pembayaran lunas.</p>", 409);

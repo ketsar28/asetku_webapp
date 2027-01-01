@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { homeOf } from "@/lib/home";
+import { alamat } from "@/lib/alamat";
 
 /** Halaman yang boleh dibuka tiap peran. Admin boleh semuanya. Keamanan data tetap dijaga di API (route()). */
 const COMMON = ["/profile", "/notifications", "/help", "/akses-ditolak"];
@@ -14,7 +15,7 @@ const under = (p: string, list: string[]) => list.some((x) => p === x || p.start
 
 export async function middleware(req: NextRequest) {
   const { pathname: p, search } = req.nextUrl;
-  const go = (to: string) => NextResponse.redirect(new URL(to, req.url));
+  const go = (to: string) => NextResponse.redirect(alamat(req, to));
   const login = `/login?next=${encodeURIComponent(p + search)}`;
   const token = req.cookies.get("token")?.value;
   if (!token) return go(login);
