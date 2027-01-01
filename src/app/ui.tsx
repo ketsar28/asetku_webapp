@@ -1,5 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { CountUp } from "./motion";
+import { Icon } from "./icons";
+import Link from "next/link";
 import { BANKS, EWALLETS } from "@/lib/banks";
 import type { UploadKind } from "@/lib/uploads";
 const tone: Record<string, string> = {
@@ -22,21 +26,43 @@ export const monthLocal = () => todayLocal().slice(0, 7);
 export const BTN_SM = "btn !px-3 !py-1.5 !text-[13px]", BTN_GHOST_SM = "btn-ghost !px-2.5 !py-1.5 !text-[13px]", BTN_DANGER_SM = "btn-ghost btn-danger !px-2.5 !py-1.5 !text-[13px]";
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
-  return (
+  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-[2px] animate-[fade_.15s_ease-out] sm:items-center sm:p-4">
       <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl animate-[pop_.18s_ease-out] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 place-items-center rounded-full text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button></div>
         {children}
       </div>
-    </div>
-  );
+    </div>, document.body);
 }
-export const Empty = ({ text }: { text: string }) => <p className="py-10 text-center text-sm text-slate-500">{text}</p>;
+export const Empty = ({ text, icon = "box", children }: { text: string; icon?: string; children?: React.ReactNode }) => (
+  <div className="grid place-items-center gap-3 px-4 py-10 text-center text-sm text-slate-500"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-paper text-slate-400"><Icon n={icon} s={24} /></span><p>{text}</p>{children}</div>
+);
+/** Kerangka abu-abu saat data dimuat. */
+export const Skeleton = ({ className = "h-4 w-full" }: { className?: string }) => <div className={`skeleton ${className}`} aria-hidden />;
+export const Loading = ({ rows = 5, cards = 0 }: { rows?: number; cards?: number }) => (
+  <div className="space-y-4" role="status" aria-label="Memuat data">
+    {cards > 0 && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: cards }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>}
+    <div className="card space-y-3">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={`h-5 ${i % 3 === 2 ? "w-2/3" : "w-full"}`} />)}</div>
+  </div>
+);
+/** Kartu angka ringkas dengan ikon; angka menghitung naik saat tampil. */
+export function Stat({ label, value, icon, fmt, hint, tone = "plain", href }: { label: string; value: number; icon?: string; fmt?: (n: number) => string; hint?: React.ReactNode; tone?: "plain" | "dark" | "good" | "bad" | "warn"; href?: string }) {
+  const dark = tone === "dark", ic = { plain: "bg-paper text-ink", dark: "bg-white/10 text-white", good: "bg-emerald-50 text-moss", bad: "bg-red-50 text-red-700", warn: "bg-amber-50 text-amber-700" }[tone];
+  const body = <><div className="flex items-start justify-between gap-2"><p className={`text-sm ${dark ? "text-white/70" : "text-slate-500"}`}>{label}</p>{icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ic}`}><Icon n={icon} s={18} /></span>}</div>
+    <p className={`mt-1 truncate font-extrabold tracking-tight ${fmt ? "text-xl sm:text-2xl" : "text-3xl"}`}><CountUp value={value} fmt={fmt} /></p>{hint && <div className={`mt-1 text-xs ${dark ? "text-white/60" : "text-slate-500"}`}>{hint}</div>}</>;
+  const cls = `block rounded-xl border p-4 ${dark ? "border-ink bg-ink text-white" : "border-slate-200 bg-white"} ${href ? "card-hover" : ""}`;
+  return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+export const ErrorBox = ({ text, retry }: { text: string; retry?: () => void }) => <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span className="mr-auto">{text}</span>{retry && <button className="btn-ghost" onClick={retry}>Coba lagi</button>}</div>;
+/** Nilai yang baru berubah setelah pengguna berhenti mengetik. */
+export function useDebounced<T>(v: T, ms = 250) { const [d, setD] = useState(v); useEffect(() => { const t = setTimeout(() => setD(v), ms); return () => clearTimeout(t); }, [v, ms]); return d; }
 export const Field = ({ l, req, children }: { l: string; req?: boolean; children: React.ReactNode }) => <label className="block space-y-1 text-sm font-medium">{l}{req && <span className="ml-1 font-bold text-red-500">*</span>}{children}</label>;
 export const api = async (url: string, method = "GET", body?: unknown) => {
-  const r = await fetch(url, { method, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(url, { method, body: body ? JSON.stringify(body) : undefined }).catch(() => { throw new Error("Tidak bisa terhubung ke server. Periksa koneksi, lalu coba lagi."); });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401 && typeof location !== "undefined" && location.pathname !== "/login") location.href = "/login";
+  if (r.status === 401 && typeof location !== "undefined" && location.pathname !== "/login") location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
   if (!r.ok) throw new Error(d.error ?? "Terjadi kesalahan");
   return d;
 };

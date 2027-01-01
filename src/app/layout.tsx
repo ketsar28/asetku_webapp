@@ -1,22 +1,32 @@
 import "./globals.css";
-import { Plus_Jakarta_Sans } from "next/font/google";
-import { getSession } from "@/lib/auth";
-import Sidebar from "./Sidebar";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { activeSession } from "@/lib/api";
+import { periodOf } from "@/lib/period";
+import Shell from "./Shell";
 import PwaRegister from "./PwaRegister";
 import { DialogHost } from "./dialog";
+import { SessionProvider } from "./session";
 import TableCards from "./TableCards";
-const font = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font" });
-export const metadata = { title: "AsetKu – Inventaris & Peminjaman Aset", authors: [{ name: "Rizaldi" }, { name: "M. Zidan Khalil Gibran" }, { name: "M. Ketsar Ali Abi Wahid" }, { name: "Ibrahim Saleh Siregar" }, { name: "Handika Nur Ichsan" }], creator: "Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, Handika Nur Ichsan", publisher: "Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, Handika Nur Ichsan", manifest: "/manifest.webmanifest", icons: { apple: "/icons/icon-192.png" }, appleWebApp: { capable: true, title: "AsetKu" } };
-export const viewport = { themeColor: "#14342F", width: "device-width", initialScale: 1 };
+
+const font = localFont({ src: "./fonts/plus-jakarta-sans.woff2", weight: "200 800", variable: "--font", display: "swap" });
+const TIM = ["Rizaldi", "M. Zidan Khalil Gibran", "M. Ketsar Ali Abi Wahid", "Ibrahim Saleh Siregar", "Handika Nur Ichsan"];
+const DESC = "Sewa, jual beli, perawatan, dan keuangan aset perusahaan dalam satu aplikasi.";
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  title: { default: "AsetKu – Inventaris & Penyewaan Aset", template: "%s – AsetKu" }, description: DESC,
+  authors: TIM.map((name) => ({ name })), creator: TIM.join(", "), publisher: TIM.join(", "),
+  manifest: "/manifest.webmanifest", icons: { icon: "/brand/asetku-mark.svg", apple: "/icons/icon-192.png" }, appleWebApp: { capable: true, title: "AsetKu" },
+  openGraph: { title: "AsetKu", description: DESC, locale: "id_ID", type: "website", images: ["/brand/asetku-logo.png"] },
+};
+export const viewport: Viewport = { themeColor: "#14342F", width: "device-width", initialScale: 1 };
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const s = await getSession();
+  const s = await activeSession(), me = s && { id: s.id, name: s.name, role: s.role };
+  const year = Number(periodOf(new Date()).slice(0, 4)); // tahun berjalan (WIB), tidak perlu diubah tiap ganti tahun
   return (
     <html lang="id" className={font.variable}><body className="font-sans"><PwaRegister /><DialogHost /><TableCards />
-      <div className={s ? "lg:flex" : ""}>
-        {s && <Sidebar role={s.role} name={s.name} />}
-        {/* Penyewa & karyawan: konten dibatasi lebarnya agar formulir tidak terlalu melebar */}
-        <main className={`min-w-0 flex-1 p-4 sm:p-6 lg:p-8 ${s?.role === "user" || s?.role === "employee" ? "mx-auto w-full max-w-6xl" : ""}`}>{children}</main>
-      </div>
+      <SessionProvider me={me}>{me ? <Shell year={year}>{children}</Shell> : children}</SessionProvider>
     </body></html>
   );
 }

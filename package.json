@@ -11,8 +11,10 @@
     "db:seed": "prisma db seed",
     "verify": "node scripts/verify.mjs",
     "typecheck": "tsc --noEmit",
-    "check": "node scripts/verify.mjs && tsc --noEmit && next build",
-    "db:backup": "node --env-file=.env scripts/backup.mjs"
+    "check": "node scripts/verify.mjs && npm test && tsc --noEmit && next build",
+    "db:backup": "node --env-file=.env scripts/backup.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "test:alur": "node scripts/uji-alur.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -25,14 +27,14 @@
     "next": "14.2.35",
     "nodemailer": "^6.9.16",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.13.3"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
     "@types/nodemailer": "^6.4.17",
     "@types/react": "^18",
+    "@types/react-dom": "^18.3.7",
     "autoprefixer": "^10.4.20",
     "postcss": "^8",
     "prisma": "^5.22.0",
