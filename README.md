@@ -70,6 +70,8 @@ Yang perlu terpasang: **Node.js 20.6 atau lebih baru** dan **MySQL 8**. Di Windo
 
 ## 3. Akun contoh
 
+> **Password di bagian ini hanya berlaku untuk versi laptop.** Versi online memakai email yang sama dengan password berbeda, yang dibagikan langsung ke anggota tim. Alasannya, README ini dapat dibaca siapa saja.
+
 Password empat baris pertama: `Password123!`
 
 | Email | Peran | Halaman pertama |
@@ -84,7 +86,7 @@ Password empat baris pertama: `Password123!`
 | Karyawan: nama depan + `@asetku.org`, misalnya `budi@asetku.org` (Facility), `joko@asetku.org` (Staf Gudang), `ahmad@asetku.org` (Satpam) | `123456789` |
 | Administrator: `rizaldi@`, `zidan@`, `ketsar@`, `ibrahim@`, `handika@` + `asetku.org` | `123456789` |
 
-Password di atas hanya untuk laptop. Di server, isi `SEED_DEMO_PASSWORD`, `SEED_TEAM_PASSWORD`, dan `EMPLOYEE_DEFAULT_PASSWORD` sebelum menjalankan seed.
+Saat memasang di server, isi `SEED_DEMO_PASSWORD`, `SEED_TEAM_PASSWORD`, dan `EMPLOYEE_DEFAULT_PASSWORD` sebelum menjalankan seed.
 
 Akun yang dibuat admin lewat aplikasi wajib mengganti password saat pertama kali masuk. Mengganti password otomatis mengeluarkan akun itu dari perangkat lain.
 
