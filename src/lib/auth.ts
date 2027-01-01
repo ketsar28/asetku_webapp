@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-export type Session = { id: number; role: "admin" | "staff" | "finance" | "user" | "employee"; name: string };
+export type Session = { id: number; role: "admin" | "staff" | "finance" | "user" | "employee"; name: string; /** versi token */ tv?: number; /** wajib ganti password */ mcp?: boolean };
 const key = () => new TextEncoder().encode(process.env.JWT_SECRET!);
 const PLACEHOLDER = "ganti-dengan-string-acak-minimal-32-karakter";
 let warned = false;
@@ -19,6 +19,11 @@ export const signToken = (s: Session) => {
   checkSecret();
   return new SignJWT({ ...s }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("8h").sign(key());
 };
+/** Buat token baru dan simpan di cookie httpOnly (login, ganti password, keluar dari perangkat lain). */
+export async function startSession(u: { id: number; role: Session["role"]; name: string; tokenVersion: number; mustChangePassword: boolean }) {
+  const token = await signToken({ id: u.id, role: u.role, name: u.name, tv: u.tokenVersion, ...(u.mustChangePassword ? { mcp: true } : {}) });
+  cookies().set("token", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 28800 });
+}
 export async function getSession(): Promise<Session | null> {
   const t = cookies().get("token")?.value;
   if (!t) return null;

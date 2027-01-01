@@ -9,15 +9,15 @@ type Role = Session["role"];
  */
 export async function activeSession(token?: Session | null): Promise<Session | null> {
   const s = token === undefined ? await getSession() : token; if (!s) return null;
-  const u = await prisma.user.findUnique({ where: { id: s.id }, select: { isActive: true, role: true, name: true } });
-  return u?.isActive ? { ...s, role: u.role, name: u.name } : null;
+  const u = await prisma.user.findUnique({ where: { id: s.id }, select: { isActive: true, role: true, name: true, tokenVersion: true } });
+  return u?.isActive && (s.tv ?? 0) === u.tokenVersion ? { ...s, role: u.role, name: u.name } : null;
 }
 /** Membungkus handler: autentikasi, RBAC, dan error handling JSON seragam. */
 export function route<T extends unknown[]>(roles: Role[] | null, fn: (s: Session | null, ...a: T) => Promise<unknown>) {
   return async (...a: T) => {
     try {
       const raw = await getSession(), s = raw && (await activeSession(raw));
-      if (raw && !s) throw new ApiError(401, "Sesi tidak valid atau akun dinonaktifkan. Silakan login ulang.");
+      if (raw && !s) throw new ApiError(401, "Sesi sudah berakhir atau akun dinonaktifkan. Silakan login ulang.");
       if (roles && !s) throw new ApiError(401, "Belum login");
       if (roles && s && !roles.includes(s.role)) throw new ApiError(403, "Akses ditolak");
       return NextResponse.json(await fn(s, ...a));

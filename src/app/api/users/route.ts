@@ -8,7 +8,7 @@ export const POST = route(["admin"], async (_s, req: Request) => {
   const b = await req.json();
   const email = String(b.email ?? "").trim().toLowerCase();
   need(b.name && /^\S+@\S+\.\S+$/.test(email), "Nama dan email valid wajib diisi"); need(passwordOk(b.password), PASSWORD_HINT);
-  return prisma.user.create({ select: pub, data: { name: b.name, email, phone: b.phone || null, role: b.role ?? "user", departmentId: b.departmentId ? Number(b.departmentId) : null, passwordHash: await bcrypt.hash(b.password, 10) } });
+  return prisma.user.create({ select: pub, data: { name: b.name, email, phone: b.phone || null, role: b.role ?? "user", departmentId: b.departmentId ? Number(b.departmentId) : null, passwordHash: await bcrypt.hash(b.password, 10), mustChangePassword: true } });
 });
 export const PATCH = route(["admin"], async (s, req: Request) => {
   const b = await req.json(); const data: any = {}; b.id = Number(b.id);
@@ -16,7 +16,7 @@ export const PATCH = route(["admin"], async (s, req: Request) => {
   if (b.resetPin) { data.pinHash = null; data.pinFailed = 0; data.pinLockedUntil = null; }
   if (b.phone !== undefined) data.phone = b.phone || null; if (typeof b.isActive === "boolean") data.isActive = b.isActive;
   if (b.departmentId !== undefined) data.departmentId = b.departmentId ? Number(b.departmentId) : null;
-  if (b.password) { need(passwordOk(b.password), PASSWORD_HINT); data.passwordHash = await bcrypt.hash(b.password, 10); }
+  if (b.password) { need(passwordOk(b.password), PASSWORD_HINT); data.passwordHash = await bcrypt.hash(b.password, 10); data.tokenVersion = { increment: 1 }; data.mustChangePassword = b.id !== s!.id; }
   const demote = data.isActive === false || (data.role && data.role !== "admin");
   if (demote && b.id === s!.id) throw new ApiError(400, "Tidak bisa menonaktifkan atau mengubah role akun sendiri");
   if (demote) { // jangan sampai tidak ada admin aktif tersisa

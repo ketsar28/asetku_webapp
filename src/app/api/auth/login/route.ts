@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { signToken } from "@/lib/auth";
+import { startSession } from "@/lib/auth";
 import { clearLimit, limit } from "@/lib/ratelimit";
 let dummy: string | undefined; // hash palsu: email tak terdaftar tetap menjalankan bcrypt agar waktu respons tidak membocorkan keberadaan akun
 export async function POST(req: Request) {
@@ -16,8 +16,6 @@ export async function POST(req: Request) {
   if (!u || !ok) return NextResponse.json({ error: "Email atau password salah" }, { status: 401 });
   if (!u.isActive) return NextResponse.json({ error: "Akun dinonaktifkan. Hubungi admin." }, { status: 403 });
   clearLimit(key); clearLimit(acct);
-  const res = NextResponse.json({ role: u.role });
-  res.cookies.set("token", await signToken({ id: u.id, role: u.role, name: u.name }),
-    { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 28800 });
-  return res;
+  await startSession(u);
+  return NextResponse.json({ role: u.role, mustChangePassword: u.mustChangePassword });
 }

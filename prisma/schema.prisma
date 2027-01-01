@@ -66,6 +66,10 @@ model User {
   role         Role     @default(user)
   phone        String?  @db.VarChar(30)
   isActive     Boolean  @default(true) @map("is_active")
+  /// Dinaikkan saat password diganti atau "keluar dari semua perangkat"; token lama otomatis tidak berlaku.
+  tokenVersion Int      @default(0) @map("token_version")
+  /// Password diberikan admin: wajib diganti saat pertama kali masuk.
+  mustChangePassword Boolean @default(false) @map("must_change_password")
   walletBalance  Decimal   @default(0) @map("wallet_balance") @db.Decimal(14, 2)
   pinHash        String?   @map("pin_hash")
   pinFailed      Int       @default(0) @map("pin_failed")
@@ -132,6 +136,7 @@ model AssetLog {
   user        User      @relation(fields: [performedBy], references: [id])
   timestamp   DateTime  @default(now())
   @@index([assetId])
+  @@index([timestamp])
   @@map("asset_logs")
 }
 model LoanRequest {
@@ -174,6 +179,8 @@ model LoanRequest {
   @@index([assetId])
   @@index([status, expectedReturnDate])
   @@index([paymentOrderId])
+  @@index([groupNo])
+  @@index([createdAt])
   @@map("loan_requests")
 }
 model MaintenanceRecord {
@@ -219,6 +226,8 @@ model Transaction {
 
   @@index([txDate])
   @@index([type])
+  @@index([assetId])
+  @@index([source, refNo])
   @@map("transactions")
 }
 

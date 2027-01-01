@@ -34,14 +34,15 @@ export async function POST(req: Request) {
         <p style="font-size: 13px; color: #64748b;">Atau salin tautan berikut ke browser Anda:<br /><a href="${link}" style="color: #14342F; word-break: break-all;">${link}</a></p>
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
         <p style="font-size: 12px; color: #94a3b8; margin-bottom: 0;">
-          ⚠️ <b>Penting:</b> Tautan ini hanya berlaku selama <b>1 jam</b>.<br />
+          <b>Penting:</b> Tautan ini hanya berlaku selama <b>1 jam</b>.<br />
           Jika Anda tidak pernah meminta pengaturan ulang kata sandi ini, silakan abaikan pesan ini. Akun Anda tetap aman.
         </p>
       </div>
     `;
     // tidak di-await: waktu respons sama untuk email terdaftar/tidak
     Promise.allSettled([sendEmail(u.email, "Instruksi Reset Password Akun AsetKu", text, html), u.phone ? sendWA(u.phone, text) : Promise.resolve()]).catch(() => {});
-    if (!process.env.SMTP_HOST && process.env.NODE_ENV !== "production") console.log(`[DEV] Tautan reset password untuk ${u.email}: ${link}`);
+    // Tanpa SMTP & WhatsApp, tautan hanya bisa dilihat pengelola server di log aplikasi.
+    if (!process.env.SMTP_HOST && !process.env.FONNTE_TOKEN) console.log(`[RESET] Tautan reset password untuk ${u.email}: ${link}`);
   }
   return NextResponse.json({ ok: true, message: "Jika email terdaftar, tautan reset password sudah dikirim." });
 }

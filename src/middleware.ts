@@ -1,18 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { homeOf } from "@/lib/home";
+
+/** Halaman yang boleh dibuka tiap peran. Admin boleh semuanya. Keamanan data tetap dijaga di API (route()). */
+const COMMON = ["/profile", "/notifications", "/help", "/akses-ditolak"];
+const ALLOW: Record<string, string[]> = {
+  staff: ["/dashboard", "/assets", "/maintenance", "/stock-opname", "/catalog", "/loans", "/purchases", "/withdrawals", "/checkout", "/buy-checkout", "/pay", "/portal", "/wallet"],
+  finance: ["/finance"],
+  user: ["/portal", "/catalog", "/loans", "/purchases", "/checkout", "/buy-checkout", "/wallet", "/pay"],
+  employee: ["/overtime", "/reimburse", "/maintenance"],
+};
+const under = (p: string, list: string[]) => list.some((x) => p === x || p.startsWith(`${x}/`));
+
 export async function middleware(req: NextRequest) {
-  const t = req.cookies.get("token")?.value;
-  const login = new URL("/login", req.url);
-  if (!t) return NextResponse.redirect(login);
+  const { pathname: p, search } = req.nextUrl;
+  const go = (to: string) => NextResponse.redirect(new URL(to, req.url));
+  const login = `/login?next=${encodeURIComponent(p + search)}`;
+  const token = req.cookies.get("token")?.value;
+  if (!token) return go(login);
   try {
-    const { payload } = await jwtVerify(t, new TextEncoder().encode(process.env.JWT_SECRET!));
-    const p = req.nextUrl.pathname;
-    if (payload.role === "employee") return /^\/(overtime|reimburse|profile|maintenance)/.test(p) ? NextResponse.next() : NextResponse.redirect(new URL("/overtime", req.url));
-    if (payload.role === "user" && /^\/(dashboard|assets|maintenance|users|finance|employees|payroll|withdrawals|stock-opname|overtime|reimburse)/.test(p)) return NextResponse.redirect(new URL("/catalog", req.url));
-    if (payload.role === "finance" && !/^\/(finance|profile)/.test(p)) return NextResponse.redirect(new URL("/finance", req.url));
-    if (payload.role === "staff" && /^\/finance/.test(p)) return NextResponse.redirect(new URL("/dashboard", req.url));
-    if (payload.role !== "admin" && /^\/(users|employees|payroll|overtime|reimburse)/.test(p)) return NextResponse.redirect(new URL("/dashboard", req.url));
-    return NextResponse.next();
-  } catch { return NextResponse.redirect(login); }
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(process.env.JWT_SECRET!));
+    const role = String(payload.role);
+    if (payload.mcp && p !== "/profile") return go("/profile?wajib=1"); // password awal harus diganti dulu
+    if (role === "admin" || under(p, COMMON) || under(p, ALLOW[role] ?? [])) return NextResponse.next();
+    return p === "/dashboard" ? go(homeOf(role)) : go(`/akses-ditolak?dari=${encodeURIComponent(p)}`);
+  } catch { return go(login); }
 }
-export const config = { matcher: ["/dashboard/:path*", "/catalog/:path*", "/loans/:path*", "/purchases/:path*", "/overtime/:path*", "/reimburse/:path*", "/buy-checkout/:path*", "/assets/:path*", "/maintenance/:path*", "/users/:path*", "/finance/:path*", "/portal/:path*", "/profile/:path*", "/pay/:path*", "/checkout/:path*", "/employees/:path*", "/payroll/:path*", "/wallet/:path*", "/withdrawals/:path*", "/stock-opname/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/catalog/:path*", "/loans/:path*", "/purchases/:path*", "/overtime/:path*", "/reimburse/:path*", "/buy-checkout/:path*", "/assets/:path*", "/maintenance/:path*", "/users/:path*", "/finance/:path*", "/portal/:path*", "/profile/:path*", "/pay/:path*", "/checkout/:path*", "/employees/:path*", "/payroll/:path*", "/wallet/:path*", "/withdrawals/:path*", "/stock-opname/:path*", "/notifications/:path*", "/help/:path*", "/akses-ditolak"] };
