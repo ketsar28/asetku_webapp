@@ -35,7 +35,7 @@ export default async function Home() {
     <div className="overflow-x-clip bg-white">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/95 text-white backdrop-blur"><div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
         <Link href="/" className="mr-auto"><Logo dark /></Link>
-        <nav className="hidden gap-6 text-sm font-medium text-white/75 md:flex"><a href="#fitur" className="hover:text-white">Fitur</a><a href="#alur" className="hover:text-white">Cara kerja</a><a href="#peran" className="hover:text-white">Untuk siapa</a></nav>
+        <nav className="hidden gap-6 text-sm font-medium text-white/75 md:flex"><a href="#fitur" className="py-1.5 hover:text-white">Fitur</a><a href="#alur" className="py-1.5 hover:text-white">Cara kerja</a><a href="#peran" className="py-1.5 hover:text-white">Untuk siapa</a></nav>
         <Link href="/login" className="rounded-lg bg-leaf px-4 py-2 text-sm font-bold text-ink transition hover:bg-white">Masuk</Link></div></header>
 
       <section className="relative bg-ink text-white">
@@ -48,8 +48,8 @@ export default async function Home() {
           </div>
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className="overflow-hidden rounded-3xl border border-white/15 shadow-2xl"><img src="/img/foto/gedung-serbaguna.jpg" alt="Gedung serbaguna yang bisa disewa lewat AsetKu" width={800} height={600} className="aspect-[4/3] w-full object-cover" /></div>
-            <div className="float absolute -left-3 top-8 rounded-2xl bg-white p-3 pr-5 text-ink shadow-2xl sm:-left-8"><p className="flex items-center gap-2 text-sm font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-100 text-moss"><Icon n="check" s={16} /></span>Pesanan disetujui</p><p className="ml-10 text-xs text-slate-500">Berita acara siap dicetak</p></div>
-            <div className="float absolute -bottom-8 right-2 w-56 rounded-2xl bg-white p-4 text-ink shadow-2xl [animation-delay:-3s] sm:-right-4"><p className="text-xs text-slate-500">Arus kas 7 bulan</p><div className="mt-3 flex h-16 items-end gap-1.5" aria-hidden>{[38, 52, 45, 66, 58, 80, 96].map((h, i) => <span key={i} className={`grow-bar flex-1 origin-bottom rounded-t ${i === 6 ? "bg-leaf" : "bg-ink/20"}`} style={{ height: `${h}%`, animationDelay: `${400 + i * 90}ms` }} />)}</div><p className="mt-2 text-[10px] text-slate-400">Ilustrasi</p></div>
+            <div className="float absolute -left-2 top-3 rounded-2xl bg-white p-3 pr-5 text-ink shadow-2xl sm:-left-8 sm:top-8"><p className="flex items-center gap-2 text-sm font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-100 text-moss"><Icon n="check" s={16} /></span>Pesanan disetujui</p><p className="ml-10 text-xs text-slate-500">Berita acara siap dicetak</p></div>
+            <div className="float absolute -bottom-10 right-0 w-44 rounded-2xl bg-white p-3 text-ink shadow-2xl [animation-delay:-3s] sm:-bottom-8 sm:-right-4 sm:w-56 sm:p-4"><p className="text-xs text-slate-500">Arus kas 7 bulan</p><div className="mt-2 flex h-12 items-end sm:mt-3 sm:h-16 gap-1.5" aria-hidden>{[38, 52, 45, 66, 58, 80, 96].map((h, i) => <span key={i} className={`grow-bar flex-1 origin-bottom rounded-t ${i === 6 ? "bg-leaf" : "bg-ink/20"}`} style={{ height: `${h}%`, animationDelay: `${400 + i * 90}ms` }} />)}</div><p className="mt-2 text-[10px] text-slate-400">Ilustrasi</p></div>
           </div>
         </div>
       </section>
@@ -71,7 +71,7 @@ export default async function Home() {
 
       <section className="px-4 pb-20"><Reveal className="mx-auto max-w-6xl"><div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-moss p-8 text-white sm:p-12"><div><h2 className="text-2xl font-extrabold sm:text-3xl">Butuh ruangan, kendaraan, atau alat minggu ini?</h2><p className="mt-2 text-white/85">Daftar gratis, lalu cek tanggal kosongnya.</p></div><Link href="/login?daftar=1" className="rounded-xl bg-white px-6 py-3 font-bold text-ink transition hover:-translate-y-0.5 hover:shadow-xl">Buat akun penyewa</Link></div></Reveal></section>
 
-      <footer className="bg-ink text-white/70"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-10 text-sm"><Logo dark /><nav className="flex flex-wrap gap-5"><Link href="/login" className="hover:text-white">Masuk</Link><Link href="/login?daftar=1" className="hover:text-white">Daftar</Link><Link href="/terms" className="hover:text-white">Syarat & Ketentuan</Link></nav>
+      <footer className="bg-ink text-white/70"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-10 text-sm"><Logo dark /><nav className="flex flex-wrap gap-5"><Link href="/login" className="py-1.5 hover:text-white">Masuk</Link><Link href="/login?daftar=1" className="py-1.5 hover:text-white">Daftar</Link><Link href="/terms" className="py-1.5 hover:text-white">Syarat & Ketentuan</Link></nav>
         <p className="w-full border-t border-white/10 pt-6 text-xs leading-relaxed">© {year} AsetKu Corporate. Dikembangkan oleh Rizaldi, M. Zidan Khalil Gibran, M. Ketsar Ali Abi Wahid, Ibrahim Saleh Siregar, dan Handika Nur Ichsan.</p></div></footer>
     </div>
   );

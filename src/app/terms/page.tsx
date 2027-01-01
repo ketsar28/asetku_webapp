@@ -15,6 +15,6 @@ export default function Terms() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 py-6"><h1 className="text-2xl font-extrabold">Syarat & Ketentuan Sewa</h1>
       {S.map(([t, b]) => <div key={t} className="card"><p className="font-bold">{t}</p><p className="mt-1 text-sm text-slate-700">{b}</p></div>)}
-      <Link href="/" className="link text-sm">Kembali ke beranda</Link></div>
+      <Link href="/" className="link inline-block py-1.5 text-sm">Kembali ke beranda</Link></div>
   );
 }

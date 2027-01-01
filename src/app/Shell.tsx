@@ -48,7 +48,7 @@ export default function Shell({ year, children }: { year: number; children: Reac
           <NotifBell />
         </header>
         <main key={path} className={`page-in w-full flex-1 p-4 sm:p-6 lg:p-8 ${narrow ? "mx-auto max-w-6xl" : ""}`}>{children}</main>
-        <footer className="app flex flex-wrap justify-between gap-2 border-t border-slate-200 px-4 py-4 text-xs text-slate-500 sm:px-6 lg:px-8"><span>© {year} AsetKu Corporate</span><span className="flex gap-4"><Link href="/help" className="hover:text-moss">Bantuan</Link><Link href="/terms" className="hover:text-moss">Syarat & Ketentuan</Link></span></footer>
+        <footer className="app flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-4 text-xs text-slate-500 sm:px-6 lg:px-8"><span>© {year} AsetKu Corporate</span><span className="flex gap-4"><Link href="/help" className="py-1.5 hover:text-moss">Bantuan</Link><Link href="/terms" className="py-1.5 hover:text-moss">Syarat & Ketentuan</Link></span></footer>
       </div>
       {find && <CommandPalette role={me.role} onClose={() => setFind(false)} />}
     </div>

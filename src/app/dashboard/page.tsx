@@ -23,7 +23,7 @@ export default function Dashboard() {
       </div>
       {err && <ErrorBox text={err} retry={load} />}
       {!d ? !err && <Loading cards={4} rows={8} /> : <>
-        <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           <Stat label="Total aset" value={d.total} icon="box" tone="dark" href="/assets" hint={`${util}% sedang dipinjam`} />
           <Stat label="Sedang dipinjam" value={d.borrowed} icon="swap" href="/loans?status=on_loan" />
           <Stat label="Menunggu keputusan" value={wait} icon="clock" tone={wait ? "warn" : "plain"} href={d.pending || !d.pendingPurchases ? "/loans?status=pending" : "/purchases"} />

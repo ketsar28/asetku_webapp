@@ -11,7 +11,7 @@ export default function AssetDetail({ params }: { params: { id: string } }) {
   const admin = useMe()?.role === "admin", [a, setA] = useState<any>(null), [err, setErr] = useState("");
   const load = () => api(`/api/assets/${params.id}`).then((x) => { setA(x); setErr(""); }).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [params.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const back = <Link href="/assets" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-moss print:hidden"><Icon n="back" s={16} />Kelola aset</Link>;
+  const back = <Link href="/assets" className="inline-flex min-h-8 items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-moss print:hidden"><Icon n="back" s={16} />Kelola aset</Link>;
   if (!a) return <div className="space-y-4">{back}{err ? <ErrorBox text={err} retry={load} /> : <Loading cards={4} rows={6} />}</div>;
   const f = a.finance, pct = f.cost ? Math.max(0, Math.min(100, (f.net / f.cost) * 100)) : 0, info: [string, React.ReactNode][] = [["Kategori", a.category.name], ["Merek / model", [a.brand, a.model].filter((x: string) => x && x !== "-").join(" ") || "-"], ["Nomor seri", a.serialNumber || "-"], ["Lokasi", a.location || "-"], ["Tanggal beli", a.purchaseDate ? tgl(a.purchaseDate) : "-"], ["Tarif sewa", Number(a.rentalRate) ? `${rp(a.rentalRate)} / ${a.rentalUnit === "month" ? "bulan" : "hari"}` : "-"], ["Harga jual", a.salePrice ? rp(a.salePrice) : "-"]];
   return (
