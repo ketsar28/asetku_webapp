@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CountUp } from "./motion";
+import { clearToasts } from "./dialog";
 import { Icon } from "./icons";
 import Link from "next/link";
 import { BANKS, EWALLETS } from "@/lib/banks";
@@ -16,7 +17,7 @@ const tone: Record<string, string> = {
 const label: Record<string, string> = { available: "Tersedia", borrowed: "Dipinjam", disposed: "Dihapus", sold: "Terjual / ditahan", good: "Baik", damaged: "Rusak", maintenance: "Perawatan",
   pending: "Menunggu", approved: "Disetujui", rejected: "Ditolak", on_loan: "Dipinjam", returned: "Dikembalikan", overdue: "Terlambat", paid: "Lunas", refund_due: "Menunggu refund", refunded: "Refund selesai", verifying: "Menunggu verifikasi", unpaid: "Belum dibayar", scheduled: "Dijadwalkan", in_progress: "Dikerjakan", completed: "Selesai" };
 export const Badge = ({ v }: { v: string }) => <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone[v] ?? "bg-slate-100"}`}>{label[v] ?? v}</span>;
-export const rp = (n: unknown) => { const v = Number(n ?? 0); return `${v < 0 ? "-" : ""}Rp ${Math.abs(v).toLocaleString("id-ID")}`; };
+export const rp = (n: unknown) => { const v = Number(n ?? 0); return `${v < 0 ? "\u2212" : ""}Rp\u00a0${Math.abs(v).toLocaleString("id-ID")}`; };
 /** Merek dan model aset; tanda "-" berarti tanpa merek (gedung, lapangan). */
 export const merek = (a: any): string => [a.brand, a.model].filter((x) => x && x !== "-").join(" ");
 export const tglWaktu = (d?: string) => (d ? new Date(d).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(/\./g, ":") : "-");
@@ -28,12 +29,12 @@ export const monthLocal = () => todayLocal().slice(0, 7);
 export const BTN_SM = "btn !px-3 !py-1.5 !text-[13px]", BTN_GHOST_SM = "btn-ghost !px-2.5 !py-1.5 !text-[13px]", BTN_DANGER_SM = "btn-ghost btn-danger !px-2.5 !py-1.5 !text-[13px]";
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
-  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
+  useEffect(() => { clearToasts(); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-[2px] animate-[fade_.15s_ease-out] sm:items-center sm:p-4">
       <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl animate-[pop_.18s_ease-out] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 place-items-center rounded-full text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button></div>
+        <div className="sticky top-0 z-10 -mx-5 -mt-5 mb-1 flex items-center justify-between gap-3 bg-white px-5 pb-3 pt-5"><h2 className="text-lg font-bold">{title}</h2><button onClick={onClose} aria-label="Tutup" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button></div>
         {children}
       </div>
     </div>, document.body);
@@ -49,12 +50,17 @@ export const Loading = ({ rows = 5, cards = 0 }: { rows?: number; cards?: number
     <div className="card space-y-3">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={`h-5 ${i % 3 === 2 ? "w-2/3" : "w-full"}`} />)}</div>
   </div>
 );
+/** Angka besar yang mengecil mengikuti lebar kartunya, jadi nominal panjang tidak terpotong di layar sempit. */
+const lebar = (s: string) => Array.from(s).reduce((n, c) => n + (/[.,\s\u00a0]/.test(c) ? 0.28 : 0.63), 0);
+export const Angka = ({ t, maks = 1.5, className = "", children }: { t: string | number; maks?: number; className?: string; children?: React.ReactNode }) => (
+  <span className={`mt-1 block [container-type:inline-size] ${className}`}><span className="block whitespace-nowrap font-extrabold leading-tight tracking-tight" style={{ fontSize: `clamp(.7rem, ${(100 / lebar(String(t))).toFixed(1)}cqi, ${maks}rem)` }}>{children ?? t}</span></span>
+);
 /** Kartu angka ringkas dengan ikon; angka menghitung naik saat tampil. */
 export function Stat({ label, value, icon, fmt, hint, tone = "plain", href }: { label: string; value: number; icon?: string; fmt?: (n: number) => string; hint?: React.ReactNode; tone?: "plain" | "dark" | "good" | "bad" | "warn"; href?: string }) {
   const dark = tone === "dark", ic = { plain: "bg-paper text-ink", dark: "bg-white/10 text-white", good: "bg-emerald-50 text-moss", bad: "bg-red-50 text-red-700", warn: "bg-amber-50 text-amber-700" }[tone];
-  const body = <><div className="flex items-start justify-between gap-2"><p className={`text-sm ${dark ? "text-white/70" : "text-slate-500"}`}>{label}</p>{icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ic}`}><Icon n={icon} s={18} /></span>}</div>
-    <p className={`mt-1 truncate font-extrabold tracking-tight ${!fmt ? "text-3xl" : fmt(value).length > 15 ? "text-base sm:text-lg 2xl:text-xl" : "text-xl sm:text-2xl"}`}><CountUp value={value} fmt={fmt} /></p>{hint && <div className={`mt-1 text-xs ${dark ? "text-white/60" : "text-slate-500"}`}>{hint}</div>}</>;
-  const cls = `block rounded-xl border p-4 ${dark ? "border-ink bg-ink text-white" : "border-slate-200 bg-white"} ${href ? "card-hover" : ""}`;
+  const body = <><div className="flex items-start justify-between gap-2"><p className={`min-w-0 text-sm ${dark ? "text-white/70" : "text-slate-500"}`}>{label}</p>{icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl max-[379px]:hidden ${ic}`}><Icon n={icon} s={18} /></span>}</div>
+    <Angka t={fmt ? fmt(value) : value} maks={fmt ? 1.5 : 1.875}><CountUp value={value} fmt={fmt} /></Angka>{hint && <div className={`mt-1 text-xs ${dark ? "text-white/60" : "text-slate-500"}`}>{hint}</div>}</>;
+  const cls = `block min-w-0 rounded-xl border p-4 ${dark ? "border-ink bg-ink text-white" : "border-slate-200 bg-white"} ${href ? "card-hover" : ""}`;
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 export const ErrorBox = ({ text, retry }: { text: string; retry?: () => void }) => <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span className="mr-auto">{text}</span>{retry && <button className="btn-ghost" onClick={retry}>Coba lagi</button>}</div>;

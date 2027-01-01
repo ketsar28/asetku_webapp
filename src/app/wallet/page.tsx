@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Empty, Field, Modal, rp, tglWaktu, ErrorBox, Loading } from "../ui";
+import { Angka, api, Empty, Field, Modal, rp, tglWaktu, ErrorBox, Loading } from "../ui";
 import { BANKS } from "@/lib/banks";
 const L: Record<string, string> = { refund: "Refund sewa", payment: "Pembayaran sewa", withdraw: "Penarikan saldo", withdraw_back: "Penarikan dibatalkan", adjust: "Penyesuaian admin" };
 const pinInp = (v: string, set: (s: string) => void) => <input type="password" inputMode="numeric" maxLength={6} value={v} onChange={(e) => set(e.target.value.replace(/\D/g, ""))} className="inp tracking-[0.5em]" placeholder="••••••" />;
@@ -18,7 +18,7 @@ export default function Wallet() {
       <h1 className="text-2xl font-extrabold">Dompet AsetKu</h1>
       {!w.hasPin && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Buat <b>PIN 6 angka</b> terlebih dahulu untuk mengamankan dompet. PIN dibutuhkan saat membayar dengan saldo dan menarik saldo.</p>}
       {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</p>}
-      <div className="rounded-2xl bg-ink p-6 text-white"><p className="text-sm text-white/70">Saldo tersedia</p><p className="text-3xl font-extrabold">{rp(w.balance)}</p>
+      <div className="rounded-2xl bg-ink p-6 text-white"><p className="text-sm text-white/70">Saldo tersedia</p><Angka t={rp(w.balance)} maks={1.875} />
         <p className="mt-1 text-xs text-white/60">Refund pesanan yang ditolak atau dibatalkan masuk ke sini. Saldo bisa dipakai membayar sewa atau ditarik ke rekening bank.</p>
         <div className="mt-4 flex flex-wrap gap-2"><button className="rounded-lg bg-leaf px-4 py-2 text-sm font-bold text-ink disabled:opacity-50" disabled={!w.hasPin || w.balance < 10000} onClick={() => { setM("wd"); setErr(""); }}>Tarik saldo</button>
           <button className="rounded-lg border border-white/40 px-4 py-2 text-sm font-semibold" onClick={() => { setM("pin"); setErr(""); }}>{w.hasPin ? "Ubah PIN" : "Buat PIN"}</button></div></div>
@@ -26,7 +26,7 @@ export default function Wallet() {
         {w.txs.length === 0 ? <Empty text="Belum ada transaksi dompet." /> : <ul className="divide-y">{w.txs.map((t: any) => (
           <li key={t.id} className="flex items-center justify-between gap-3 py-2.5 text-sm"><div><p className="font-semibold">{L[t.type] ?? t.type}{t.status === "pending" && <span className="ml-2 rounded-full bg-amber-50 px-2 text-xs text-amber-800">Menunggu transfer</span>}{t.status === "rejected" && <span className="ml-2 rounded-full bg-red-50 px-2 text-xs text-red-800">Ditolak</span>}</p>
             <p className="text-xs text-slate-500">{t.description} • {tglWaktu(t.createdAt)}{t.note ? ` • ${t.note}` : ""}</p></div>
-            <b className={t.amount >= 0 ? "text-emerald-700" : "text-red-700"}>{t.amount >= 0 ? "+" : "-"}{rp(Math.abs(t.amount))}</b></li>))}</ul>}</div>
+            <b className={`shrink-0 whitespace-nowrap ${t.amount >= 0 ? "text-emerald-700" : "text-red-700"}`}>{t.amount >= 0 ? "+" : "-"}{rp(Math.abs(t.amount))}</b></li>))}</ul>}</div>
       {m === "pin" && <Modal title={w.hasPin ? "Ubah PIN" : "Buat PIN"} onClose={() => setM("")}><form onSubmit={savePin} className="space-y-3">
         {err && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
         {w.hasPin && <Field l="PIN saat ini">{pinInp(cur, setCur)}</Field>}<Field l="PIN baru (6 angka)">{pinInp(pin, setPin)}</Field><Field l="Ulangi PIN baru">{pinInp(pin2, setPin2)}</Field>

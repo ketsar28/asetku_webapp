@@ -22,9 +22,12 @@ export const alertDialog = (o: Opts) => open<void>("alert", { tone: "info", conf
 export const promptDialog = (o: Opts & { input: Input }) => open<string | null>("prompt", { tone: "primary", confirmText: "Simpan", cancelText: "Batal", ...o });
 
 type Toast = { id: number; text: string; tone: Tone };
-let pushToast: ((t: Toast) => void) | null = null;
+let pushToast: ((t: Toast) => void) | null = null, hapusToast: (() => void) | null = null;
 /** Notifikasi singkat di pojok layar (hilang sendiri). */
 export const toast = (text: string, tone: Tone = "success") => pushToast?.({ id: Date.now() + Math.random(), text, tone });
+
+/** Dipanggil saat jendela isian dibuka, supaya notifikasi lama tidak menutupi isinya. */
+export const clearToasts = () => hapusToast?.();
 
 const TONE: Record<Tone, { ring: string; btn: string; icon: string }> = {
   danger: { ring: "bg-red-50 text-red-600", btn: "bg-red-600 hover:bg-red-700 focus-visible:outline-red-600", icon: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" },
@@ -47,8 +50,9 @@ export function DialogHost() {
   useEffect(() => {
     push = (r) => setCur((c) => { if (c) { queue.push(r); return c; } return r; });
     pushToast = (t) => { setToasts((x) => [...x, t]); setTimeout(() => setToasts((x) => x.filter((y) => y.id !== t.id)), 3800); };
+    hapusToast = () => setToasts([]);
     if (queue.length) setCur(queue.shift()!);
-    return () => { push = null; pushToast = null; };
+    return () => { push = null; pushToast = null; hapusToast = null; };
   }, []);
   useEffect(() => {
     if (!cur) return;
@@ -101,7 +105,7 @@ export function DialogHost() {
       )}
       <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-[110] flex flex-col items-center gap-2 px-3 sm:inset-x-auto sm:right-4 sm:items-end print:hidden" aria-live="polite">
         {toasts.map((x) => (
-          <div key={x.id} className="pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-lg animate-[pop_.18s_ease-out]">
+          <div key={x.id} className="flex max-w-sm items-start gap-2.5 rounded-xl border bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-lg animate-[pop_.18s_ease-out]">
             <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${TONE[x.tone].ring}`}><Ico d={TONE[x.tone].icon} c="h-4 w-4" /></span><span className="pt-0.5">{x.text}</span>
           </div>
         ))}

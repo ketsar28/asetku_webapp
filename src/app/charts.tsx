@@ -83,5 +83,5 @@ export function Donut({ data, center, sub }: { data: { name: string; value: numb
 /** Daftar batang horizontal (peringkat kategori). */
 export function RankBars({ rows, fmt = (v) => String(v) }: { rows: { name: string; value: number }[]; fmt?: (v: number) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
-  return <div className="space-y-3">{rows.map((r, i) => <div key={r.name}><div className="mb-1 flex justify-between gap-2 text-sm"><span className="truncate">{r.name}</span><b className="tabular-nums">{fmt(r.value)}</b></div><div className="h-2 overflow-hidden rounded-full bg-paper"><div className="grow-x h-2 rounded-full bg-moss" style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, animationDelay: `${i * 60}ms` }} /></div></div>)}</div>;
+  return <div className="space-y-3">{rows.map((r, i) => <div key={r.name}><div className="mb-1 flex justify-between gap-2 text-sm"><span className="min-w-0">{r.name}</span><b className="shrink-0 tabular-nums">{fmt(r.value)}</b></div><div className="h-2 overflow-hidden rounded-full bg-paper"><div className="grow-x h-2 rounded-full bg-moss" style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, animationDelay: `${i * 60}ms` }} /></div></div>)}</div>;
 }

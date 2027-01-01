@@ -1,7 +1,7 @@
 "use client";
 import { confirmDialog } from "../dialog";
 import { useEffect, useState } from "react";
-import { api, Avatar, Empty, Field, Modal, UploadField, rp, tgl } from "../ui";
+import { Angka, api, Avatar, Empty, Field, Modal, UploadField, rp, tgl } from "../ui";
 import { POSITIONS, tenure } from "@/lib/payroll";
 import { BANKS } from "@/lib/banks";
 const kpiColor = (s: number) => (s >= 85 ? "bg-leaf" : s >= 70 ? "bg-amber-500" : "bg-red-600");
@@ -24,7 +24,7 @@ export default function Employees() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">Karyawan</h1>
         <input className="inp max-w-xs" placeholder="Cari nama…" onChange={(e) => setQ(e.target.value)} /><a className="btn-ghost" href="/api/export?type=employees">Export Excel</a><button className="btn" onClick={() => setEdit({})}>Tambah karyawan</button></div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Karyawan aktif", act.length], ["Total gaji per bulan", rp(sum)], ["Rata-rata KPI", avg], ["Jabatan", POSITIONS.length]].map(([l, x]) => <div key={l as string} className="card"><p className="text-sm text-slate-500">{l}</p><p className="mt-1 text-2xl font-extrabold">{x}</p></div>)}</div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Karyawan aktif", act.length], ["Total gaji per bulan", rp(sum)], ["Rata-rata KPI", avg], ["Jabatan", POSITIONS.length]].map(([l, x]) => <div key={l as string} className="card"><p className="text-sm text-slate-500">{l}</p><Angka t={x} /></div>)}</div>
       <div className="flex flex-wrap gap-2">{["", ...POSITIONS].map((p) => <button key={p} onClick={() => setPos(p)} className={`rounded-full border px-3 py-1 text-sm font-medium ${pos === p ? "border-moss bg-moss text-white" : "border-slate-300 bg-white"}`}>{p || "Semua"}</button>)}</div>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       {list.length === 0 ? <Empty text="Belum ada karyawan." /> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((e) => (

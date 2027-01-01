@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Empty, monthLocal, rp } from "../../ui";
+import { Angka, api, Empty, monthLocal, rp } from "../../ui";
 import FinanceTabs from "../Tabs";
 export default function Budget() {
   const [period, setPeriod] = useState(monthLocal()); const [rows, setRows] = useState<any[]>([]); const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [nc, setNc] = useState("");
@@ -14,7 +14,7 @@ export default function Budget() {
       <div className="flex flex-wrap items-center gap-3"><h1 className="mr-auto text-2xl font-extrabold">Anggaran vs Realisasi</h1><input type="month" className="inp w-auto" value={period} onChange={(e) => setPeriod(e.target.value)} /><button className="btn" onClick={save}>Simpan anggaran</button></div>
       <FinanceTabs />
       {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</p>}{err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-      <div className="grid gap-3 sm:grid-cols-3">{[["Total anggaran", rp(tb)], ["Realisasi", rp(ta)], ["Sisa anggaran", rp(tb - ta)]].map(([l, v]) => <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="mt-1 text-2xl font-extrabold">{v}</p></div>)}</div>
+      <div className="grid gap-3 sm:grid-cols-3">{[["Total anggaran", rp(tb)], ["Realisasi", rp(ta)], ["Sisa anggaran", rp(tb - ta)]].map(([l, v]) => <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><Angka t={v} /></div>)}</div>
       <div className="card">{rows.length === 0 ? <Empty text="Belum ada pengeluaran atau anggaran pada bulan ini. Tambahkan kategori di bawah." /> : <div className="space-y-4">{rows.map((r) => { const pct = Number(r.budget) ? (r.actual / Number(r.budget)) * 100 : r.actual ? 999 : 0; return (
         <div key={r.category}><div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-sm"><b>{r.category}</b><span className="flex items-center gap-2">Realisasi {rp(r.actual)} dari <input type="number" min="0" className="inp w-36 py-1" value={r.budget || ""} placeholder="anggaran" onChange={(e) => set(r.category, e.target.value)} /></span></div>
           <div className="h-2.5 rounded-full bg-paper"><div className={`h-2.5 rounded-full ${pct > 100 ? "bg-red-600" : pct >= 80 ? "bg-amber-500" : "bg-leaf"}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>

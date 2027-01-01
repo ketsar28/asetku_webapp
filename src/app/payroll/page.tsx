@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Avatar, Badge, Empty, Field, Modal, PayFields, monthLocal as thisMonth, rp, tgl, Loading } from "../ui";
+import { Angka, api, Avatar, Badge, Empty, Field, Modal, PayFields, monthLocal as thisMonth, rp, tgl, Loading } from "../ui";
 import { calcPay } from "@/lib/payroll";
 export default function Payroll() {
   const [period, setPeriod] = useState(thisMonth()); const [rows, setRows] = useState<any[]>([]); const [ready, setReady] = useState(false); const [err, setErr] = useState(""); const [msg, setMsg] = useState("");
@@ -20,9 +20,9 @@ export default function Payroll() {
         <a className="btn-ghost" href={`/api/payroll/export?period=${period}`}>Export Excel</a>
         {drafts.length > 0 && <button className="btn" onClick={() => setPay(drafts.map((r) => r.id))}>Bayar semua ({drafts.length})</button>}</div>
       {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</p>}{err && !ed && !pay && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-      <div className="grid gap-3 sm:grid-cols-3">{[["Total gaji bersih", sum(() => true), ""], ["Sudah dibayar", sum((r) => r.status === "paid"), "text-emerald-700"], ["Belum dibayar", sum((r) => r.status === "draft"), "text-amber-600"]].map(([l, x, c]) => <div key={l as string} className="card"><p className="text-sm text-slate-500">{l}</p><p className={`mt-1 text-2xl font-extrabold ${c}`}>{rp(x)}</p></div>)}</div>
+      <div className="grid gap-3 sm:grid-cols-3">{[["Total gaji bersih", sum(() => true), ""], ["Sudah dibayar", sum((r) => r.status === "paid"), "text-emerald-700"], ["Belum dibayar", sum((r) => r.status === "draft"), "text-amber-600"]].map(([l, x, c]) => <div key={l as string} className="card"><p className="text-sm text-slate-500">{l}</p><Angka t={rp(x as number)} className={c as string} /></div>)}</div>
       <div className="card overflow-x-auto p-0">{!ready ? <Loading /> : rows.length === 0 ? <Empty text="Belum ada slip pada periode ini. Klik “Buat slip periode ini”." /> :
-        <table className="w-full text-sm"><thead className="border-b bg-paper"><tr>{["Karyawan", "Gaji pokok", "Tunjangan", "Bonus KPI", "Lembur", "Potongan", "Gaji bersih", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+        <table className="cards-sm w-full text-sm"><thead className="border-b bg-paper"><tr>{["Karyawan", "Gaji pokok", "Tunjangan", "Bonus KPI", "Lembur", "Potongan", "Gaji bersih", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{rows.map((r) => <tr key={r.id}>
             <td className="td"><div className="flex items-center gap-2"><Avatar e={r.employee} s={36} /><div><p className="font-semibold">{r.employee.name}</p><p className="text-xs text-slate-500">{r.employee.position}</p></div></div></td>
             <td className="td">{rp(r.baseSalary)}</td><td className="td">{rp(r.allowance)}</td><td className="td">{rp(r.kpiBonus)}<span className="block text-xs text-slate-500">KPI {r.kpiScore}</span></td><td className="td">{rp(r.overtime)}</td><td className="td">{rp(Number(r.bpjs) + Number(r.otherDeduction))}</td>
