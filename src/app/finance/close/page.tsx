@@ -1,12 +1,13 @@
 "use client";
 import { confirmDialog, promptDialog } from "../../dialog";
 import { useEffect, useState } from "react";
+import { useMe } from "../../session";
 import { api, monthLocal, rp, tglWaktu } from "../../ui";
 import FinanceTabs from "../Tabs";
 export default function Close() {
-  const [rows, setRows] = useState<any[]>([]); const [admin, setAdmin] = useState(false); const [err, setErr] = useState("");
+  const [rows, setRows] = useState<any[]>([]); const admin = useMe()?.role === "admin"; const [err, setErr] = useState("");
   const load = () => api("/api/finance/close").then(setRows).catch((e) => setErr(e.message));
-  useEffect(() => { load(); api("/api/me").then((m) => setAdmin(m.role === "admin")); }, []);
+  useEffect(() => { load(); }, []);
   const go = async (period: string, action: "close" | "open") => {
     const reason = action === "open" ? await promptDialog({ title: `Buka kembali ${period}?`, message: "Transaksi bulan ini bisa diubah lagi setelah dibuka. Alasan dicatat di Jejak Audit.", tone: "warning", confirmText: "Buka periode", input: { label: "Alasan", required: true, multiline: true } }) : ""; if (action === "open" && !reason?.trim()) return;
     if (action === "close" && !(await confirmDialog({ title: `Tutup buku ${period}?`, message: "Transaksi pada bulan ini tidak bisa diubah, dibatalkan, atau ditambah lagi.", tone: "warning", confirmText: "Tutup buku" }))) return;

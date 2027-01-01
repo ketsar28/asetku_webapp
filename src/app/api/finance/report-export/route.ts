@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   if (type === "tax") {
     const v = await vatRecap(year);
     return xlsxResponse(`rekap-ppn-${year}`, `PPN ${year}`, [
-      { header: "Masa", key: "m", width: 10 }, { header: "Harga Jual (Sewa)", key: "sales", width: 18, fmt: RP }, { header: "DPP Nilai Lain (11/12)", key: "dpp", width: 20, fmt: RP }, { header: "PPN Keluaran", key: "ppn", width: 16, fmt: RP },
+      { header: "Masa", key: "m", width: 10 }, { header: "Harga Jual (Sewa + Penjualan)", key: "sales", width: 18, fmt: RP }, { header: "DPP Nilai Lain (11/12)", key: "dpp", width: 20, fmt: RP }, { header: "PPN Keluaran", key: "ppn", width: 16, fmt: RP },
       { header: "Retur (Refund)", key: "retur", width: 16, fmt: RP }, { header: "PPN Neto", key: "net", width: 16, fmt: RP }, { header: "Sudah Disetor", key: "paid", width: 16, fmt: RP }, { header: "Sisa", key: "left", width: 16, fmt: RP },
       { header: "Jatuh Tempo", key: "dl", width: 14, fmt: D }, { header: "Status", key: "st", width: 14 },
     ], v.map((r) => ({ m: r.period, sales: r.sales, dpp: r.dpp, ppn: r.ppn, retur: r.retur, net: r.net, paid: r.paid, left: r.left, dl: wib(r.deadline), st: r.status })), { sum: ["sales", "dpp", "ppn", "retur", "net", "paid", "left"] });

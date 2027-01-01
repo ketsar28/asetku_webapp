@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Empty, rp, tglWaktu } from "../../ui";
+import { api, Empty, rp, tglWaktu, Loading } from "../../ui";
 import FinanceTabs from "../Tabs";
 const PM: Record<string, string> = { cash: "Tunai", transfer: "Transfer", qris: "QRIS", wallet: "Dompet Penyewa" };
 export default function Reconcile() {
@@ -16,7 +16,7 @@ export default function Reconcile() {
       <FinanceTabs />
       <p className="text-sm text-slate-600">Bandingkan saldo menurut buku (dihitung dari transaksi) dengan saldo aktual di mutasi bank, e-wallet, atau kas fisik. Selisih ditandai dan masuk ke peringatan.</p>
       {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</p>}{err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-      <div className="card overflow-x-auto p-0">{!d ? <p className="p-4 text-slate-500">Memuat…</p> : d.balances.length === 0 ? <Empty text="Belum ada transaksi." /> :
+      <div className="card overflow-x-auto p-0">{!d ? <Loading /> : d.balances.length === 0 ? <Empty text="Belum ada transaksi." /> :
         <table className="w-full text-sm"><thead className="border-b bg-paper"><tr>{["Channel", "Bank / penyedia", "Saldo buku", "Saldo aktual", "Selisih", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{d.balances.map((b: any) => { const v = act[key(b)], diff = v === undefined || v === "" ? null : Number(v) - b.book; return (
             <tr key={key(b)}><td className="td font-semibold">{PM[b.channel] ?? b.channel}</td><td className="td">{b.bank || "-"}</td><td className="td">{rp(b.book)}</td>

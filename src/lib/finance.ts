@@ -18,9 +18,9 @@ export function stamp(d?: Date | string | null) {
 }
 export { periodOf, monthStart } from "./period";
 export function queryTx(sp: URLSearchParams) {
-  const from = sp.get("from"), to = sp.get("to"), type = sp.get("type"), method = sp.get("method");
+  const from = sp.get("from"), to = sp.get("to"), type = sp.get("type"), method = sp.get("method"), asset = Number(sp.get("asset")) || null;
   return prisma.transaction.findMany({
-    where: { voidedAt: null, approval: "approved", ...(from || to ? { txDate: { ...(from ? { gte: parseDayStart(from) } : {}), ...(to ? { lte: parseDayEnd(to) } : {}) } } : {}), ...(type === "income" || type === "expense" ? { type } : {}), ...(method ? { paymentMethod: method } : {}) },
+    where: { voidedAt: null, approval: "approved", ...(from || to ? { txDate: { ...(from ? { gte: parseDayStart(from) } : {}), ...(to ? { lte: parseDayEnd(to) } : {}) } } : {}), ...(type === "income" || type === "expense" ? { type } : {}), ...(method ? { paymentMethod: method } : {}), ...(asset ? { assetId: asset } : {}) },
     orderBy: { txDate: "desc" }, take: 5000,
   });
 }

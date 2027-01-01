@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { VAT_OUT } from "./reports";
+import { VAT_DPP } from "./pricing";
 import { periodOf as per, monthStart } from "./period";
 /** Estimasi iuran BPJS bagian perusahaan: Kesehatan 4% + JKK 0,24% + JKM 0,3% + JHT 3,7% = 8,24% dari gaji pokok. Sesuaikan dengan kepesertaan Anda. */
 export const BPJS_PERUSAHAAN = 0.0824;
@@ -22,7 +23,7 @@ export async function vatRecap(year: number) {
     const retur = mt.reduce((a, t) => a + (t.source === "refund_vat" ? Number(t.amount) : t.source === "refund" && !split.has(t.refNo) ? rv.get(t.refNo?.slice(3) ?? "") ?? 0 : 0), 0);
     const net = ppn - retur, paid = paidTx.filter((t) => t.refNo === `PPN-${key}`).reduce((a, t) => a + Number(t.amount), 0), left = Math.max(0, net - paid);
     const deadline = new Date(+monthStart(key, 2) - 1000), ended = monthStart(key, 1) <= now;
-    return { period: key, sales: Math.round(sales), dpp: Math.round((sales * 11) / 12), ppn: Math.round(ppn), retur: Math.round(retur), net: Math.round(net), paid: Math.round(paid), left: Math.round(left), deadline,
+    return { period: key, sales: Math.round(sales), dpp: Math.round(sales * VAT_DPP), ppn: Math.round(ppn), retur: Math.round(retur), net: Math.round(net), paid: Math.round(paid), left: Math.round(left), deadline,
       status: net <= 0 ? "Nihil" : left <= 0 ? "Lunas" : !ended ? "Berjalan" : now > deadline ? "Terlambat" : "Belum disetor" };
   });
 }
