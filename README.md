@@ -2,6 +2,8 @@
 
 Aplikasi web untuk mengelola aset perusahaan dari satu tempat: katalog, penyewaan, jual beli, perawatan, karyawan, sampai laporan keuangan. Setiap sewa, penjualan, denda, perawatan, dan gaji langsung tercatat di buku kas, jadi laporan tidak perlu disusun ulang dari catatan terpisah.
 
+**Coba langsung:** <https://asetku.ketsarali.my.id>
+
 ![Dashboard AsetKu](docs/laporan/uas/tangkapan-layar/03-dashboard-admin.jpg)
 
 | Katalog penyewa | Kartu finansial aset |

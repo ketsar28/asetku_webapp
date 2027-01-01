@@ -1,6 +1,6 @@
 # Rencana Pengembangan
 
-Status per 1 Januari 2027. Langkah memasang aplikasi di server ada di [DEPLOYMENT.md](DEPLOYMENT.md).
+Status per 1 Januari 2027. Aplikasi sudah online di <https://asetku.ketsarali.my.id>. Cara memasang dan memperbaruinya ada di [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Sudah selesai sejak UTS
 
@@ -11,7 +11,7 @@ Status per 1 Januari 2027. Langkah memasang aplikasi di server ada di [DEPLOYMEN
 | Kecepatan | Data yang dikirim dipangkas, foto katalog diperkecil, grafik dibuat tanpa pustaka tambahan |
 | Tampilan | Halaman depan, menu seragam untuk semua peran, pencarian cepat, halaman notifikasi dan bantuan, animasi ringan, halaman 404 dan gangguan |
 | Pengujian | 20 uji unit dan 51 pemeriksaan alur otomatis |
-| Server | Skrip pemasangan, pembaruan, jadwal, dan konfigurasi Nginx siap dipakai |
+| Server | Terpasang di VPS dengan HTTPS, jadwal otomatis, dan backup harian. Uji alur diulang lewat alamat publik |
 
 ## Berikutnya
 
@@ -19,14 +19,14 @@ Urut dari yang paling berpengaruh pada penilaian dan peragaan.
 
 | # | Pekerjaan | Alasan | Selesai bila |
 |---|---|---|---|
-| 1 | Pasang di VPS | Peragaan tidak lagi bergantung pada laptop | Daftar uji di `DEPLOYMENT.md` terpenuhi |
-| 2 | Uji pengguna di luar tim | Bukti uji dan bahan perbaikan | Lembar B di `UJI-ALUR-DAN-UAT.md` terisi minimal lima peserta |
-| 3 | Ukur perbandingan manual | Membuktikan manfaat dengan angka | Lembar C terisi |
-| 4 | Perbaiki temuan uji pengguna | | Tiap temuan punya status |
-| 5 | Poster digital dan video akhir | Tercantum di proposal untuk tahap UAS | Tautan video dan poster siap dikumpulkan |
-| 6 | Laba atau rugi penjualan aset terhadap nilai buku | Sekarang penjualan dicatat sebagai pendapatan penuh | Neraca dan laporan laba rugi cocok |
-| 7 | Penyusutan masuk laba rugi bulanan | Sekarang hanya masuk neraca | Laba tiap bulan sudah dikurangi penyusutan |
-| 8 | Midtrans mode sandbox | Saat ini baru simulasi; perlu alamat publik dari nomor 1 dan akun Midtrans | Pembayaran percobaan berubah lunas sendiri |
+| 1 | Uji pengguna di luar tim | Bukti uji dan bahan perbaikan | Lembar B di `UJI-ALUR-DAN-UAT.md` terisi minimal lima peserta |
+| 2 | Ukur perbandingan manual | Membuktikan manfaat dengan angka | Lembar C terisi |
+| 3 | Perbaiki temuan uji pengguna | | Tiap temuan punya status |
+| 4 | Poster digital dan video akhir | Tercantum di proposal untuk tahap UAS | Tautan video dan poster siap dikumpulkan |
+| 5 | Laba atau rugi penjualan aset terhadap nilai buku | Sekarang penjualan dicatat sebagai pendapatan penuh | Neraca dan laporan laba rugi cocok |
+| 6 | Penyusutan masuk laba rugi bulanan | Sekarang hanya masuk neraca | Laba tiap bulan sudah dikurangi penyusutan |
+| 7 | Aktifkan email di server | Tautan lupa password dan pemberitahuan belum terkirim lewat email | Email percobaan diterima |
+| 8 | Midtrans mode sandbox | Saat ini baru simulasi; perlu akun Midtrans | Pembayaran percobaan berubah lunas sendiri |
 
 ## Utang teknis yang diketahui
 

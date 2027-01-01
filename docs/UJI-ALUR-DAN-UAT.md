@@ -4,7 +4,7 @@ Dokumen ini punya tiga bagian: hasil uji yang sudah dijalankan, lembar uji bersa
 
 ## A. Hasil uji fungsi
 
-Dijalankan 1 Januari 2027 pada mode produksi dengan database uji terpisah.
+Dijalankan 1 Januari 2027 pada mode produksi dengan database uji terpisah. Setelah aplikasi terpasang di server, uji alur dan penelusuran halaman diulang lewat <https://asetku.ketsarali.my.id> dengan hasil yang sama, lalu datanya dikembalikan ke kondisi awal.
 
 | Jenis | Perintah | Hasil |
 |---|---|---|
@@ -43,7 +43,7 @@ Kolom **Cara**: *otomatis* berarti dicek oleh `scripts/uji-alur.mjs`, *manual* b
 | T24 | Setoran PPN | Setoran melebihi sisa ditolak; setoran pas membuat sisa nol | Otomatis | Lulus |
 | T25 | Rekonsiliasi | Selisih dihitung server | Otomatis | Lulus |
 | T26 | Stock opname | Yang ditandai ditemukan, sisanya tercatat hilang | Otomatis | Lulus |
-| T27 | Hak akses | Halaman dan API menolak peran yang tidak berhak | Otomatis | Lulus |
+| T27 | Hak akses | Halaman dan API menolak peran yang tidak berhak; pengalihan tetap di alamat publik | Otomatis | Lulus |
 | T28 | Backup | File `.sql` terbentuk | Manual | Lulus |
 | T29 | Setoran modal | Dicatat sebagai modal, bukan pendapatan | Otomatis | Lulus |
 | T30 | Arus kas per aset | Hanya transaksi aset itu yang tampil | Otomatis | Lulus |
