@@ -10,6 +10,8 @@ Panduan ini ditulis untuk VPS Ubuntu yang **sudah menjalankan aplikasi lain**, s
 | Folder kode | `/home/ubuntu/asetku_webapp` |
 | Folder unggahan | `/home/ubuntu/asetku-uploads` |
 
+**Status:** terpasang sejak 1 Januari 2027. Untuk perubahan berikutnya cukup jalankan [langkah 9](#9-memperbarui-aplikasi). Langkah lainnya dipakai bila pindah server.
+
 Perkiraan alurnya: DNS → periksa server → database → kode dan `.env` → pasang → Nginx dan HTTPS → jadwal otomatis → uji.
 
 ## 1. Tambahkan alamat di DNS
@@ -119,13 +121,13 @@ Agar aplikasi menyala lagi setelah server dinyalakan ulang, jalankan `pm2 startu
 ## 6. Nginx dan HTTPS
 
 ```bash
-sudo cp deploy/nginx-asetku.conf /etc/nginx/sites-available/asetku
-sudo ln -s /etc/nginx/sites-available/asetku /etc/nginx/sites-enabled/asetku
+sudo cp deploy/nginx-asetku.conf /etc/nginx/sites-available/asetku.ketsarali.my.id
+sudo ln -s /etc/nginx/sites-available/asetku.ketsarali.my.id /etc/nginx/sites-enabled/asetku.ketsarali.my.id
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-`nginx -t` harus menampilkan `syntax is ok`. Bila tidak, hapus tautan di `sites-enabled/asetku` supaya situs lain tetap aman, lalu perbaiki.
+`nginx -t` harus menampilkan `syntax is ok`. Bila tidak, hapus tautan di `sites-enabled/asetku.ketsarali.my.id` supaya situs lain tetap aman, lalu perbaiki.
 
 Pasang sertifikat HTTPS (gratis, diperpanjang otomatis):
 
@@ -189,6 +191,7 @@ Skrip membuat backup, mengambil kode terbaru, membangun, lalu menyalakan ulang. 
 | `Authentication failed against database server` | Periksa nama, password, dan database di `DATABASE_URL` |
 | Certbot gagal memverifikasi | DNS belum menyebar, atau port 80 tertutup di firewall panel VPS |
 | Setelah masuk kembali ke halaman masuk | Dibuka lewat `http://`. Pastikan langkah HTTPS selesai |
+| Halaman berpindah ke `localhost:3600` | Baris `proxy_set_header Host $host;` hilang dari berkas Nginx AsetKu |
 | `413 Request Entity Too Large` | `client_max_body_size` belum ada di berkas Nginx AsetKu |
 | Jadwal menjawab `401` | `CRON_SECRET` berubah tetapi aplikasi belum dinyalakan ulang: `pm2 restart asetku` |
 | Skrip `.sh` error `\r: command not found` | Berkas diunggah dari Windows tanpa Git. Ambil lewat `git clone` |
