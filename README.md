@@ -70,9 +70,13 @@ Yang perlu terpasang: **Node.js 20.6 atau lebih baru** dan **MySQL 8**. Di Windo
 
 ## 3. Akun contoh
 
-> **Password di bagian ini hanya berlaku untuk versi laptop.** Versi online memakai email yang sama dengan password berbeda, yang dibagikan langsung ke anggota tim. Alasannya, README ini dapat dibaca siapa saja.
+Email versi online dan versi laptop sama, hanya password-nya yang berbeda. Versi online dibuka di <https://asetku.ketsarali.my.id/login>.
 
-Password empat baris pertama: `Password123!`
+| Kelompok akun | Password online | Password laptop |
+|---|---|---|
+| Akun contoh (`@example.com`) | `P@ssw0rd#D3m0` | `Password123!` |
+| Administrator tim | `P@ssw0rd#T3@m` | `123456789` |
+| Karyawan (password awal) | `P@ssw0rd#K@ry@w@n` | `123456789` |
 
 | Email | Peran | Halaman pertama |
 |---|---|---|
@@ -80,13 +84,10 @@ Password empat baris pertama: `Password123!`
 | `staff@example.com` | Staf gudang | Dashboard, aset, transaksi |
 | `finance@example.com` | Keuangan | Laporan keuangan |
 | `user@example.com` (Nadia Putri), `bagas@example.com`, `majujaya@example.com`, `sinarmandiri@example.com` | Penyewa | Beranda penyewa |
+| `rizaldi@asetku.org`, `zidan@asetku.org`, `ketsar@asetku.org`, `ibrahim@asetku.org`, `handika@asetku.org` | Administrator tim | Dashboard, semua menu |
+| Nama depan + `@asetku.org`, misalnya `budi@asetku.org` (Facility), `joko@asetku.org` (Staf Gudang), `ahmad@asetku.org` (Satpam) | Karyawan | Lembur dan reimburse |
 
-| Akun lain | Password awal |
-|---|---|
-| Karyawan: nama depan + `@asetku.org`, misalnya `budi@asetku.org` (Facility), `joko@asetku.org` (Staf Gudang), `ahmad@asetku.org` (Satpam) | `123456789` |
-| Administrator: `rizaldi@`, `zidan@`, `ketsar@`, `ibrahim@`, `handika@` + `asetku.org` | `123456789` |
-
-Saat memasang di server, isi `SEED_DEMO_PASSWORD`, `SEED_TEAM_PASSWORD`, dan `EMPLOYEE_DEFAULT_PASSWORD` sebelum menjalankan seed.
+Password online diatur lewat `SEED_DEMO_PASSWORD`, `SEED_TEAM_PASSWORD`, dan `EMPLOYEE_DEFAULT_PASSWORD` di `.env` server. Semua data di aplikasi adalah data contoh, jadi jangan memasukkan data asli.
 
 Akun yang dibuat admin lewat aplikasi wajib mengganti password saat pertama kali masuk. Mengganti password otomatis mengeluarkan akun itu dari perangkat lain.
 
