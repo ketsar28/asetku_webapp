@@ -36,7 +36,7 @@ export async function refundPurchase(tx: Tx, p: any, assetName: string, by: { id
 export async function expireStale() {
   const cut = new Date(Date.now() - PAY_HOURS * 3600000);
   const where = { status: { in: ["pending", "approved"] as ("pending" | "approved")[] }, paymentStatus: "unpaid", createdAt: { lt: cut } };
-  if (!(await prisma.purchase.count({ where }))) return;
+  if (!(await prisma.purchase.count({ where }))) return 0;
   const done = await prisma.$transaction(async (tx) => {
     // Kunci baris yang memenuhi syarat dulu, supaya hanya aset dari pesanan yang benar-benar dibatalkan di sini yang dilepas (bukan yang baru saja dibayar)
     const rows = await tx.$queryRaw<{ id: number }[]>`SELECT id FROM purchases WHERE status IN ('pending', 'approved') AND payment_status = 'unpaid' AND created_at < ${cut} FOR UPDATE`;
@@ -47,4 +47,5 @@ export async function expireStale() {
     return list;
   });
   for (const o of done) await notify(o.userId, "Pesanan dibatalkan otomatis", `Pesanan ${o.orderNumber} dibatalkan karena belum dibayar dalam ${PAY_HOURS} jam. Stok aset dikembalikan.`, { link: "/purchases", ref: `expire-${o.orderNumber}`, external: false });
+  return done.length;
 }

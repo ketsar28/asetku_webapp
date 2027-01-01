@@ -1,3 +1,4 @@
+import { expireStale } from "@/lib/purchase";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { cronOk } from "@/lib/api";
@@ -28,5 +29,6 @@ export async function GET(req: Request) {
   }
   const hint = await prisma.loanRequest.findMany({ where: { ...open, createdAt: { gte: cutoff, lt: warn } }, include: { asset: true } });
   for (const l of hint) await notify(l.userId, "Segera selesaikan pembayaran", `${l.asset.name} (${l.requestNumber}) akan dibatalkan otomatis dalam beberapa jam jika belum dibayar.`, { link: `/checkout?loan=${l.id}`, ref: `payhint-${l.id}` });
-  return NextResponse.json({ due: due.length, late: late.length, cancelled, paymentReminders: hint.length });
+  const purchasesCancelled = await expireStale(); // stok aset yang ditahan ikut dilepas walau tidak ada yang membuka halaman Pesanan
+  return NextResponse.json({ due: due.length, late: late.length, cancelled, purchasesCancelled, paymentReminders: hint.length });
 }
