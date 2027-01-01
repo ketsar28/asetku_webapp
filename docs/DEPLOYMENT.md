@@ -104,7 +104,7 @@ SEED_TEAM_PASSWORD="password administrator"
 EMPLOYEE_DEFAULT_PASSWORD="password awal karyawan"
 ```
 
-- Tiga password terakhir harus berbeda dari README, karena README dapat dibaca siapa saja.
+- Tiga password terakhir adalah password akun online yang tercantum di README. Bila diganti di sini, sesuaikan juga README. Akun yang sudah ada tidak ikut berubah; gantilah lewat menu Profil & Keamanan atau Akun Pengguna.
 - `DEMO_LOGIN="true"` memudahkan peragaan, tetapi siapa pun yang membuka halaman masuk bisa masuk sebagai admin contoh. Nyalakan saat peragaan saja, lalu kembalikan ke `"false"` dan jalankan `pm2 restart asetku`.
 - `.env` tidak boleh masuk ke Git. Berkas ini sudah dikecualikan di `.gitignore`.
 

@@ -14,7 +14,7 @@ ambil() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | sed 's/^"//; s/"[[:spac
 case "$(ambil JWT_SECRET)" in ""|ganti-*) gagal "JWT_SECRET masih contoh. Buat dengan: openssl rand -hex 32";; esac
 case "$(ambil CRON_SECRET)" in ""|ganti-*) gagal "CRON_SECRET masih contoh. Buat dengan: openssl rand -hex 24";; esac
 case "$(ambil APP_URL)" in https://*) ;; *) gagal "APP_URL harus alamat https, misalnya https://asetku.ketsarali.my.id";; esac
-for k in SEED_DEMO_PASSWORD SEED_TEAM_PASSWORD EMPLOYEE_DEFAULT_PASSWORD; do [ -n "$(ambil $k)" ] || gagal "$k belum diisi. Password contoh di README tidak boleh dipakai di server"; done
+for k in SEED_DEMO_PASSWORD SEED_TEAM_PASSWORD EMPLOYEE_DEFAULT_PASSWORD; do [ -n "$(ambil $k)" ] || gagal "$k belum diisi. Password versi laptop di README tidak boleh dipakai di server"; done
 PORT="${PORT:-3600}"
 if command -v ss >/dev/null && ss -ltn | grep -q ":$PORT " && ! pm2 describe asetku >/dev/null 2>&1; then gagal "Port $PORT dipakai aplikasi lain. Ulangi dengan: PORT=3700 bash deploy/pasang.sh (samakan juga di Nginx)"; fi
 
