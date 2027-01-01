@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { route, need, ApiError } from "@/lib/api";
 import { payInfo, stamp } from "@/lib/finance";
 import { assetPhoto } from "@/lib/asset-photo";
-export const GET = route(["admin", "staff", "user", "employee"], async (s, req: Request) => {
+export const GET = route(["admin", "staff", "finance", "user", "employee"], async (s, req: Request) => {
   const q = new URL(req.url).searchParams;
   const search = q.get("q") ?? "";
   const rows = await prisma.asset.findMany({
@@ -10,10 +10,11 @@ export const GET = route(["admin", "staff", "user", "employee"], async (s, req: 
       ...(s!.role === "user" ? { status: "available", condition: "good" } : {}),
       ...(search ? { OR: [{ name: { contains: search } }, { assetCode: { contains: search } }] } : {}),
     },
-    include: { category: true }, orderBy: { createdAt: "desc" }, take: 1000,
+    // Hanya kolom yang tampil di daftar. Spesifikasi, deskripsi, dan harga beli diambil lewat /api/assets/[id].
+    select: { id: true, assetCode: true, name: true, brand: true, model: true, imageUrl: true, condition: true, status: true, location: true, rentalRate: true, rentalUnit: true, salePrice: true, soldAt: true, category: { select: { name: true } } },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 1000,
   });
-  // Penyewa tidak perlu melihat harga beli & nomor seri
-  return s!.role === "user" ? rows.map(({ purchaseCost, serialNumber, ...a }) => a) : rows;
+  return rows;
 });
 /** Angka >= 0; kosong -> nilai `empty`. */
 const money = (v: any, label: string, empty: number | null) => {

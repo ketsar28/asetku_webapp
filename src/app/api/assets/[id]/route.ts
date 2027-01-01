@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { route, ApiError } from "@/lib/api";
 import { lockAssets } from "@/lib/loan";
+import { assetRoi } from "@/lib/reports";
+import { assetDepr } from "@/lib/depreciation";
+import { monthStart, periodOf } from "@/lib/period";
 import type { Prisma } from "@prisma/client";
 type P = { params: { id: string } };
 /** Angka >= 0; kosong -> nilai `empty`. */
@@ -55,5 +58,24 @@ export const DELETE = route(["admin"], async (s, _r: Request, { params }: P) => 
   });
   return { ok: true };
 });
-export const GET = route(["admin", "staff"], async (_s, _r: Request, { params }: P) =>
-  prisma.assetLog.findMany({ where: { assetId: Number(params.id) }, include: { user: { select: { name: true } } }, orderBy: { timestamp: "desc" }, take: 50 }));
+/**
+ * Detail satu aset. Penyewa & karyawan hanya menerima data umum; admin dan staf juga menerima riwayat,
+ * jadwal sewa, perawatan, dan kartu finansial (pendapatan, biaya, nilai buku, balik modal).
+ */
+export const GET = route(["admin", "staff", "user", "employee"], async (s, _r: Request, { params }: P) => {
+  const id = Number(params.id) || 0, a = await prisma.asset.findUnique({ where: { id }, include: { category: { select: { name: true } } } });
+  if (!a) throw new ApiError(404, "Aset tidak ditemukan");
+  if (!["admin", "staff"].includes(s!.role)) { const { purchaseCost, serialNumber, purchaseDate, ...umum } = a; return umum; }
+  const since = monthStart(periodOf(new Date()), -11);
+  const [logs, loans, maintenance, [roi], txs] = await Promise.all([
+    prisma.assetLog.findMany({ where: { assetId: id }, include: { user: { select: { name: true } } }, orderBy: { timestamp: "desc" }, take: 30 }),
+    prisma.loanRequest.findMany({ where: { assetId: id }, select: { id: true, requestNumber: true, startDate: true, expectedReturnDate: true, status: true, totalAmount: true, rentalFee: true, user: { select: { name: true } } }, orderBy: { startDate: "desc" }, take: 10 }),
+    prisma.maintenanceRecord.findMany({ where: { assetId: id }, orderBy: { maintenanceDate: "desc" }, take: 10 }),
+    assetRoi(id),
+    prisma.transaction.findMany({ where: { assetId: id, voidedAt: null, approval: "approved", txDate: { gte: since }, source: { in: ["rental", "rental_ins", "fine", "damage", "refund", "maintenance"] } }, select: { type: true, amount: true, txDate: true } }),
+  ]);
+  const months = Array.from({ length: 12 }, (_, i) => ({ month: periodOf(monthStart(periodOf(since), i)), income: 0, expense: 0 })), at = new Map(months.map((m) => [m.month, m]));
+  for (const t of txs) { const m = at.get(periodOf(t.txDate)); if (m) m[t.type] += Number(t.amount); }
+  const d = Number(a.purchaseCost) > 0 ? assetDepr(a) : null;
+  return { ...a, logs, loans, maintenance, finance: { ...roi, months, book: d ? Math.round(d.book) : null, accumulated: d ? Math.round(d.acc) : null, lifeMonths: d?.life ?? null, ageMonths: d?.months ?? null } };
+});

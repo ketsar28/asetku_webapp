@@ -10,7 +10,7 @@ export const GET = route(["admin", "staff", "user"], async (s, req: Request) => 
   await markOverdue();
   return prisma.loanRequest.findMany({
     where: { ...(s!.role === "user" ? { userId: s!.id } : {}), ...(grp ? { groupNo: grp } : one ? { id: one.id } : {}) },
-    include: { asset: true, user: { select: { name: true, email: true } } }, orderBy: { createdAt: "desc" }, take: 200,
+    include: { asset: { select: { name: true, assetCode: true, imageUrl: true } }, user: { select: { name: true, email: true } } }, orderBy: { createdAt: "desc" }, take: 200,
   });
 });
 export const POST = route(["user", "staff", "admin"], async (s, req: Request) => {

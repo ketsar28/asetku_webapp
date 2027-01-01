@@ -10,7 +10,7 @@ export const GET = route(["admin", "staff", "user"], async (s, req: Request) => 
   const grp = sp.get("group") ?? one?.groupNo;
   return prisma.purchase.findMany({
     where: { ...(s!.role === "user" ? { userId: s!.id } : {}), ...(grp ? { groupNo: grp } : one ? { id: one.id } : {}) },
-    include: { asset: true, user: { select: { name: true, email: true } } }, orderBy: { createdAt: "desc" }, take: 300,
+    include: { asset: { select: { name: true, assetCode: true, imageUrl: true } }, user: { select: { name: true, email: true } } }, orderBy: { createdAt: "desc" }, take: 300,
   });
 });
 /** Pengajuan pembelian dari keranjang beli: tanpa tanggal & durasi. Stok aset langsung ditahan (hilang dari katalog, merah di admin). */

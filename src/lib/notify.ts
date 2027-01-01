@@ -17,12 +17,19 @@ export async function notify(userId: number, title: string, body: string, o: { l
   try { await prisma.notification.create({ data: { userId, title, body, link: o.link ?? null, ref: o.ref ?? null } }); }
   catch (e: any) { if (e?.code !== "P2002") console.error(e); return; }
   if (o.external === false) return;
-  const u = await prisma.user.findUnique({ where: { id: userId } }); if (!u) return;
-  const r = await Promise.allSettled([sendEmail(u.email, title, body), u.phone ? sendWA(u.phone, `*${title}*\n${body}`) : Promise.resolve()]);
-  r.forEach((x) => x.status === "rejected" && console.error("Notif eksternal gagal:", x.reason));
+  if (!process.env.SMTP_HOST && !process.env.FONNTE_TOKEN) return;
+  // Email & WhatsApp dikirim di belakang layar supaya pengguna tidak menunggu server email.
+  void (async () => {
+    const u = await prisma.user.findUnique({ where: { id: userId } }); if (!u) return;
+    const r = await Promise.allSettled([sendEmail(u.email, title, body), u.phone ? sendWA(u.phone, `*${title}*\n${body}`) : Promise.resolve()]);
+    r.forEach((x) => x.status === "rejected" && console.error("Notif eksternal gagal:", x.reason));
+  })().catch((e) => console.error("Notif eksternal gagal:", e));
 }
 export async function notifyRoles(roles: ("admin" | "staff" | "finance")[], title: string, body: string, link?: string) {
-  for (const u of await prisma.user.findMany({ where: { role: { in: roles }, isActive: true }, select: { id: true } })) await notify(u.id, title, body, { link, external: false });
+  try {
+    const users = await prisma.user.findMany({ where: { role: { in: roles }, isActive: true }, select: { id: true } });
+    await prisma.notification.createMany({ data: users.map((u) => ({ userId: u.id, title, body, link: link ?? null })) });
+  } catch (e) { console.error(e); }
 }
 /** Email dengan lampiran (mis. laporan bulanan .xlsx). */
 export async function sendReportMail(to: string, subject: string, text: string, filename: string, content: Buffer) {

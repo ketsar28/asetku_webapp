@@ -39,7 +39,7 @@ Satu foto dipakai untuk satu jenis aset (nama aset tanpa nomor urut), lihat `src
 | panggung-portable.jpg | Panggung Portable | Master ceremonies, woman stage | usbotschaftberlin | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/8761363/photo-image-public-domain-person) |
 | sofa-tamu.jpg | Sofa Tamu | Sunlight Couch | Patrick McMahon | CC0 1.0 | [stocksnap](https://stocksnap.io/photo/sunlight-couch-NB6ISAF275) |
 | meja-rapat.jpg | Meja Rapat | Office Work | Benjamin Child | CC0 1.0 | [stocksnap](https://stocksnap.io/photo/office-work-FSU5SG0X4U) |
-| kursi-kuliah.jpg | Kursi Kuliah | Seats Chairs | Mike Wilson | CC0 1.0 | [stocksnap](https://stocksnap.io/photo/seats-chairs-F4V9PM9C3Q) |
+| kursi-seminar.jpg | Kursi Seminar | Seats Chairs | Mike Wilson | CC0 1.0 | [stocksnap](https://stocksnap.io/photo/seats-chairs-F4V9PM9C3Q) |
 | sound-system.jpg | Sound System | Speaker Music | Krzysztof%20Puszczy%u0144ski | CC0 1.0 | [stocksnap](https://stocksnap.io/photo/speaker-music-WKV40ATLIY) |
 | mikrofon-wireless.jpg | Mikrofon Wireless | Microphone Audio | Kai%20Oberh%E4user | CC0 1.0 | [stocksnap](https://stocksnap.io/photo/microphone-audio-H3V72OR6KN) |
 | layar-proyektor.jpg | Layar Proyektor | Ataturk kultur merkezi childrens cinema | - | CC0 1.0 | [rawpixel](https://www.rawpixel.com/image/8812167/ataturk-kultur-merkezi-childrens-cinema) |
