@@ -1,17 +1,22 @@
 "use client";
+import Link from "next/link";
 import { confirmDialog, promptDialog } from "../dialog";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, Badge, BTN_DANGER_SM as D, BTN_GHOST_SM as G, BTN_SM as B, Empty, Field, Modal, PayFields, UploadField, rp, tgl } from "../ui";
+import { useMe } from "../session";
+import { thumb } from "@/lib/asset-photo";
+import { api, Badge, BTN_DANGER_SM as D, BTN_GHOST_SM as G, BTN_SM as B, Empty, Loading, Field, Modal, PayFields, UploadField, rp, tgl } from "../ui";
 import { due } from "@/lib/pricing";
 const ONLINE = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "true";
 const TABS: [string, string][] = [["", "Semua"], ["pending", "Menunggu"], ["approved", "Disetujui"], ["on_loan", "Dipinjam"], ["overdue", "Terlambat"], ["returned", "Dikembalikan"], ["rejected", "Ditolak"]];
 const sb = (n: React.ReactNode) => <span className="whitespace-nowrap">{n}</span>;
 const actions: Record<string, [string, string][]> = { pending: [["approve", "Setujui"], ["reject", "Tolak"]], approved: [["checkout", "Serahkan"], ["reject", "Tolak"]], on_loan: [["checkin", "Terima kembali"]], overdue: [["checkin", "Terima kembali"]] };
 export default function Loans() {
-  const [rows, setRows] = useState<any[]>([]); const [staff, setStaff] = useState(false); const [err, setErr] = useState("");
-  const [dlg, setDlg] = useState<{ id: number; action: string } | null>(null); const [filter, setFilter] = useState(""); const [proof, setProof] = useState<number | null>(null); const [ver, setVer] = useState<any>(null); const [ext, setExt] = useState<any>(null); const [bd, setBd] = useState<{ action: string; items: any[] } | null>(null); const [openG, setOpenG] = useState<Record<string, boolean>>({});
-  const load = () => api("/api/loans").then(setRows).catch((e) => setErr(e.message));
-  useEffect(() => { load(); api("/api/me").then((m) => setStaff(m.role !== "user")); }, []);
+  const router = useRouter();
+  const [rows, setRows] = useState<any[]>([]); const [ready, setReady] = useState(false); const staff = useMe()?.role !== "user"; const [err, setErr] = useState("");
+  const [dlg, setDlg] = useState<{ id: number; action: string } | null>(null); const [filter, setFilter] = useState(useSearchParams().get("status") ?? ""); const [proof, setProof] = useState<number | null>(null); const [ver, setVer] = useState<any>(null); const [ext, setExt] = useState<any>(null); const [bd, setBd] = useState<{ action: string; items: any[] } | null>(null); const [openG, setOpenG] = useState<Record<string, boolean>>({});
+  const load = () => api("/api/loans").then(setRows).catch((e) => setErr(e.message)).finally(() => setReady(true));
+  useEffect(() => { load(); }, []);
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     try { await api(dlg!.action === "refund" ? `/api/loans/${dlg!.id}/refund` : `/api/loans/${dlg!.id}`, "POST", { action: dlg!.action, ...Object.fromEntries(new FormData(e.currentTarget)) }); setDlg(null); setErr(""); load(); }
@@ -19,7 +24,7 @@ export default function Loans() {
   }
   async function extend(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    try { const d = await api(`/api/loans/${ext.id}/extend`, "POST", Object.fromEntries(new FormData(e.currentTarget))); location.href = `/checkout?group=${d.groupNo}`; } catch (x: any) { setErr(x.message); setExt(null); }
+    try { const d = await api(`/api/loans/${ext.id}/extend`, "POST", Object.fromEntries(new FormData(e.currentTarget))); router.push(`/checkout?group=${d.groupNo}`); } catch (x: any) { setErr(x.message); setExt(null); }
   }
   async function sendProof(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -53,8 +58,7 @@ export default function Loans() {
     const payable = g.some((x) => ["pending", "approved"].includes(x.status) && x.paymentStatus === "unpaid" && Number(x.rentalFee) > 0), hand = g.some((x) => ["approved", "on_loan", "overdue", "returned"].includes(x.status));
     return (
       <tr key={r0.groupNo} className="align-top transition hover:bg-slate-50/70">
-        <td className="td !py-3.5 whitespace-nowrap font-mono text-xs text-slate-500">{r0.groupNo}<span className="mt-1.5 block"><span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-moss">{g.length} aset</span></span></td>
-        <td className="td !py-3.5 min-w-[320px]">{(() => {
+        <td className="td !py-3.5 min-w-[280px]"><p className="mb-1.5 flex items-center gap-2 font-mono text-xs text-slate-500 max-md:justify-end">{r0.groupNo}<span className="rounded-full bg-emerald-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-moss">{g.length} aset</span></p>{(() => {
           const isOpen = !!openG[r0.groupNo], many = g.length > 3, list = many && !isOpen ? g.slice(0, 3) : g;
           const sum = Object.entries(g.reduce((m: Record<string, number>, x) => { m[x.status] = (m[x.status] ?? 0) + 1; return m; }, {}));
           return <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50/60">
@@ -66,11 +70,9 @@ export default function Loans() {
         {staff && <td className="td !py-3.5 font-medium text-slate-700">{r0.user.name}</td>}
         <td className="td !py-3.5 whitespace-nowrap"><span className="block">{tgl(r0.startDate)}</span><span className="block text-xs text-slate-400">s/d {tgl(r0.expectedReturnDate)}</span></td>
         <td className="td !py-3.5">{same ? sb(<Badge v={r0.status} />) : <span className="text-xs text-slate-500">Beragam</span>}</td>
-        <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{total > 0 ? rp(total) : <span className="font-medium text-slate-500">Gratis</span>}</td>
-        <td className="td !py-3.5">{total > 0 ? (new Set(g.map((x) => x.paymentStatus)).size === 1 ? sb(<Badge v={r0.paymentStatus} />) : <span className="text-xs text-slate-500">Beragam</span>) : "-"}</td>
-        <td className="td !py-3.5 whitespace-nowrap tabular-nums">{fine ? <span className="font-semibold text-red-700">{rp(fine)}</span> : <span className="text-slate-300">-</span>}</td>
+        <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{total > 0 ? rp(total) : <span className="font-medium text-slate-500">Gratis</span>}{total > 0 && <span className="mt-1 block">{(new Set(g.map((x) => x.paymentStatus)).size === 1 ? sb(<Badge v={r0.paymentStatus} />) : <span className="text-xs text-slate-500">Beragam</span>)}</span>}{fine > 0 && <span className="mt-1 block text-xs text-red-700">Denda {rp(fine)}</span>}</td>
         <td className="td !py-3.5 min-w-[200px]"><div className="flex flex-wrap items-center justify-end gap-1.5">
-          {!staff && payable && <a className={B} href={`/checkout?group=${r0.groupNo}`}>Bayar semua</a>}
+          {!staff && payable && <Link className={B} href={`/checkout?group=${r0.groupNo}`}>Bayar semua</Link>}
           {!staff && pend.length > 0 && <button className={D} onClick={async () => (await confirmDialog({ title: `Batalkan ${pend.length} pesanan?`, message: "Semua pesanan yang masih menunggu akan dibatalkan. Yang sudah dibayar dikembalikan ke Saldo Dompet.", tone: "danger", confirmText: "Batalkan semua", cancelText: "Kembali" })) && Promise.all(pend.map((x) => api(`/api/loans/${x.id}`, "DELETE"))).then(load).catch((x) => setErr(x.message))}>Batalkan semua</button>}
           {staff && verifying && <button className={B} onClick={() => setVer(verifying)}>Cek bukti</button>}
           {staff && pend.length > 0 && <button className={B} onClick={() => gact(pend, "approve")}>Setujui semua ({pend.length})</button>}
@@ -85,17 +87,15 @@ export default function Loans() {
     );
   };
   const rowOf = (r: any) => (
-    <tr key={r.id} className="align-top transition hover:bg-slate-50/70"><td className="td !py-3.5 whitespace-nowrap font-mono text-xs text-slate-500">{r.requestNumber}</td><td className="td !py-3.5 min-w-[250px] font-semibold text-ink">{r.asset.name}</td>{staff && <td className="td !py-3.5 font-medium text-slate-700">{r.user.name}</td>}
+    <tr key={r.id} className="align-top transition hover:bg-slate-50/70"><td className="td !py-3.5"><span className="flex items-center gap-3 max-md:justify-end"><img src={thumb(r.asset.imageUrl) || "/logo.png"} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" /><span className="text-left"><span className="block font-semibold text-ink">{r.asset.name}</span><span className="font-mono text-xs text-slate-500">{r.requestNumber}</span></span></span></td>{staff && <td className="td !py-3.5 font-medium text-slate-700">{r.user.name}</td>}
               <td className="td !py-3.5 whitespace-nowrap"><span className="block">{tgl(r.startDate)}</span><span className="block text-xs text-slate-400">s/d {tgl(r.expectedReturnDate)}</span></td><td className="td !py-3.5">{sb(<Badge v={r.status} />)}</td>
-              <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{Number(r.rentalFee) ? <>{rp(due(r))}{Number(r.vatAmount) > 0 && <span className="block text-xs font-normal text-slate-500">termasuk PPN{r.insurance ? " + asuransi" : ""}</span>}</> : <span className="font-medium text-slate-500">Gratis</span>}</td>
-              <td className="td !py-3.5">{Number(r.rentalFee) ? sb(<Badge v={r.paymentStatus} />) : <span className="text-slate-300">-</span>}</td>
-              <td className="td !py-3.5 whitespace-nowrap tabular-nums">{Number(r.fineAmount) ? <span className="font-semibold text-red-700">{rp(r.fineAmount)}</span> : <span className="text-slate-300">-</span>}</td>
-              <td className="td !py-3.5 min-w-[200px]"><div className="flex flex-wrap items-center justify-end gap-1.5">{!staff && (r.status === "pending" || r.status === "approved") && r.paymentStatus === "unpaid" && Number(r.rentalFee) > 0 && <a className={B} href={`/checkout?${r.groupNo ? `group=${r.groupNo}` : `loan=${r.id}`}`}>Bayar</a>}{!staff && r.status === "pending" && <button className={D} onClick={async () => (await confirmDialog({ title: "Batalkan pengajuan ini?", message: "Kalau sudah dibayar, uangnya dikembalikan ke Saldo Dompet.", tone: "danger", confirmText: "Batalkan pengajuan", cancelText: "Kembali" })) && api(`/api/loans/${r.id}`, "DELETE").then(load).catch((x) => setErr(x.message))}>Batalkan</button>}{!r.extensionOf && r.status === "on_loan" && <button className={G} onClick={() => setExt(r)}>Perpanjang</button>}{["approved", "on_loan", "overdue", "returned"].includes(r.status) && <a className={G} href={`/api/loans/${r.id}/handover`} target="_blank" rel="noreferrer">Berita acara</a>}{r.proofUrl && <a className={G} href={`${r.proofUrl}?download=1`}>Unduh bukti</a>}{["paid", "refunded"].includes(r.paymentStatus) && <a className={G} href={`/api/loans/${r.id}/receipt`} target="_blank" rel="noreferrer">Kwitansi</a>}{staff && r.paymentStatus === "verifying" && <button className={B} onClick={() => setVer(r)}>Cek bukti</button>}{staff && r.paymentStatus === "refund_due" && <button className={B} onClick={() => setDlg({ id: r.id, action: "refund" })}>Proses refund</button>}{staff && (r.extensionOf && r.status === "on_loan" ? [] : actions[r.status] ?? []).map(([a, l]) => <button key={a} className={a === "reject" ? D : B} onClick={() => act(r.id, a)}>{l}</button>)}</div></td></tr>
+              <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{Number(r.rentalFee) ? <>{rp(due(r))}{Number(r.vatAmount) > 0 && <span className="block text-xs font-normal text-slate-500">termasuk PPN{r.insurance ? " + asuransi" : ""}</span>}</> : <span className="font-medium text-slate-500">Gratis</span>}{Number(r.rentalFee) > 0 && <span className="mt-1 block"><Badge v={r.paymentStatus} /></span>}{Number(r.fineAmount) > 0 && <span className="mt-1 block text-xs text-red-700">Denda {rp(r.fineAmount)}</span>}</td>
+              <td className="td !py-3.5 min-w-[200px]"><div className="flex flex-wrap items-center justify-end gap-1.5">{!staff && (r.status === "pending" || r.status === "approved") && r.paymentStatus === "unpaid" && Number(r.rentalFee) > 0 && <Link className={B} href={`/checkout?${r.groupNo ? `group=${r.groupNo}` : `loan=${r.id}`}`}>Bayar</Link>}{!staff && r.status === "pending" && <button className={D} onClick={async () => (await confirmDialog({ title: "Batalkan pengajuan ini?", message: "Kalau sudah dibayar, uangnya dikembalikan ke Saldo Dompet.", tone: "danger", confirmText: "Batalkan pengajuan", cancelText: "Kembali" })) && api(`/api/loans/${r.id}`, "DELETE").then(load).catch((x) => setErr(x.message))}>Batalkan</button>}{!r.extensionOf && r.status === "on_loan" && <button className={G} onClick={() => setExt(r)}>Perpanjang</button>}{["approved", "on_loan", "overdue", "returned"].includes(r.status) && <a className={G} href={`/api/loans/${r.id}/handover`} target="_blank" rel="noreferrer">Berita acara</a>}{r.proofUrl && <a className={G} href={`${r.proofUrl}?download=1`}>Unduh bukti</a>}{["paid", "refunded"].includes(r.paymentStatus) && <a className={G} href={`/api/loans/${r.id}/receipt`} target="_blank" rel="noreferrer">Kwitansi</a>}{staff && r.paymentStatus === "verifying" && <button className={B} onClick={() => setVer(r)}>Cek bukti</button>}{staff && r.paymentStatus === "refund_due" && <button className={B} onClick={() => setDlg({ id: r.id, action: "refund" })}>Proses refund</button>}{staff && (r.extensionOf && r.status === "on_loan" ? [] : actions[r.status] ?? []).map(([a, l]) => <button key={a} className={a === "reject" ? D : B} onClick={() => act(r.id, a)}>{l}</button>)}</div></td></tr>
   );
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3"><div className="mr-auto"><h1 className="text-2xl font-extrabold text-ink">{staff ? "Pengajuan & Serah Terima" : "Peminjaman Saya"}</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{staff ? "Kelola pengajuan sewa, serah terima, dan pengembalian aset." : "Pantau status dan riwayat peminjaman Anda."}</p></div>
+      <div className="flex flex-wrap items-end gap-3"><div className="mr-auto"><h1 className="text-2xl font-extrabold text-ink">{staff ? "Sewa & Serah Terima" : "Sewa Saya"}</h1>
+        <p className="mt-0.5 text-sm text-slate-500">{staff ? "Kelola pengajuan sewa, serah terima, dan pengembalian aset." : "Pantau status, pembayaran, dan riwayat sewamu."}</p></div>
         {staff && <a className="btn-ghost" href="/api/export?type=loans">Export Excel</a>}<button className="btn-ghost" onClick={() => print()}>Cetak / PDF</button></div>
       <div className="flex flex-wrap gap-2 print:hidden" role="tablist" aria-label="Filter status">
         {TABS.map(([v, l]) => { const n = v ? rows.filter((r) => r.status === v).length : rows.length, on = filter === v;
@@ -103,8 +103,8 @@ export default function Loans() {
       </div>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="card max-h-[75vh] overflow-auto p-0 shadow-sm">
-        {shown.length === 0 ? <Empty text="Belum ada peminjaman." /> :
-        <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["No. pengajuan", "Aset", ...(staff ? ["Peminjam"] : []), "Periode", "Status", "Total tagihan", "Pembayaran", "Denda", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
+        {!ready ? <Loading rows={6} /> : shown.length === 0 ? <Empty text={filter ? "Tidak ada sewa dengan status ini." : "Belum ada sewa."} /> :
+        <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["Aset", ...(staff ? ["Penyewa"] : []), "Periode", "Status", "Tagihan", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{groups.map((g) => (g.length > 1 ? groupRow(g) : rowOf(g[0])))}</tbody></table>}
       </div>
       {bd && <Modal title={bd.action === "reject" ? `Tolak ${bd.items.length} aset` : bd.action === "checkout" ? `Serahkan ${bd.items.length} aset & terima pembayaran` : `Terima pengembalian ${bd.items.length} aset`} onClose={() => setBd(null)}>

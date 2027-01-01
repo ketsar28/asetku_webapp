@@ -1,12 +1,12 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, Avatar, rp, tgl, tglWaktu } from "../../../ui";
+import { api, Avatar, rp, tgl, tglWaktu, ErrorBox, Loading } from "../../../ui";
 import { tenure, terbilang } from "@/lib/payroll";
 export default function Slip() {
   const { id } = useParams<{ id: string }>(); const [p, setP] = useState<any>(null); const [err, setErr] = useState("");
   useEffect(() => { api(`/api/payroll/${id}`).then(setP).catch((e) => setErr(e.message)); }, [id]);
-  if (err) return <p className="text-red-700">{err}</p>; if (!p) return <p className="text-slate-500">Memuat…</p>;
+  if (err) return <ErrorBox text={err} />; if (!p) return <Loading />;
   const e = p.employee, n = (x: unknown) => Number(x), earn = n(p.baseSalary) + n(p.allowance) + n(p.kpiBonus) + n(p.overtime), ded = n(p.bpjs) + n(p.otherDeduction);
   const row = (l: string, v: number) => <tr key={l}><td className="py-1">{l}</td><td className="py-1 text-right">{rp(v)}</td></tr>;
   return (

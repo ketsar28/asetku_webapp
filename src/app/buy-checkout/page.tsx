@@ -1,6 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, Badge, Empty, Field, UploadField, rp, tglWaktu } from "../ui";
+import { api, Badge, Empty, Field, UploadField, rp, tglWaktu, ErrorBox, Loading } from "../ui";
 import { BANK_ACCOUNTS, WALLET_ACCOUNTS } from "@/lib/company";
 import { saleCharges, PAY_HOURS } from "@/lib/pricing";
 const GATEWAY = false; // pembayaran online belum tersedia untuk pembelian; pakai transfer, QRIS, saldo dompet, atau tunai
@@ -37,7 +38,7 @@ export default function BuyCheckout() {
     if (!f.proofUrl) { setErr("Bukti pembayaran wajib diunggah."); return; }
     run(api(`/api/purchases/${rows[0].id}/proof`, "POST", { ...f, paymentMethod: sel!.method, bankName: sel!.bank }), "Bukti terkirim. Admin akan memverifikasi pembayaran Anda.").then((ok) => ok && setSel(null));
   }
-  if (!rows.length) return err ? <p role="alert" className="text-red-700">{err}</p> : <Empty text="Memuat pesanan…" />;
+  if (!rows.length) return err ? <ErrorBox text={err} /> : <Loading cards={2} />;
   return (
     <div className="space-y-4">
       <div><h1 className="text-2xl font-extrabold">Pembayaran</h1><p className="text-sm text-slate-500">Pembelian {rows[0].groupNo ?? rows[0].orderNumber} • {rows.length} aset</p></div>
@@ -63,7 +64,7 @@ export default function BuyCheckout() {
             </fieldset>)}
             {sel && <div className="card space-y-3"><p className="font-bold">Instruksi: {sel.label}</p>
               {sel.kind === "balance" && <div className="space-y-3 text-sm"><p>Saldo Anda: <b className="text-moss">{rp(w?.balance ?? 0)}</b> • Tagihan: <b>{rp(total)}</b></p>
-                {!w?.hasPin ? <p className="rounded bg-amber-50 p-2 text-amber-800">Buat PIN dulu di menu <a className="font-bold underline" href="/wallet">Dompet</a>.</p>
+                {!w?.hasPin ? <p className="rounded bg-amber-50 p-2 text-amber-800">Buat PIN dulu di menu <Link className="font-bold underline" href="/wallet">Dompet</Link>.</p>
                   : (w?.balance ?? 0) < total ? <p className="rounded bg-amber-50 p-2 text-amber-800">Saldo belum cukup untuk tagihan ini. Pilih metode lain.</p>
                   : canPay && <><Field l="PIN Dompet (6 angka)" req><input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="inp tracking-[0.5em]" /></Field><button className="btn w-full" disabled={pin.length !== 6 || busy} onClick={payWallet}>{busy ? "Memproses…" : "Bayar dengan saldo"}</button></>}</div>}
               {sel.kind === "cash" && <p className="text-sm">Bayar tunai kepada admin saat mengambil aset, sebelum batas pembayaran. Pembayaran dicatat otomatis saat serah terima.</p>}

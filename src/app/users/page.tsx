@@ -2,10 +2,10 @@
 import { confirmDialog, promptDialog } from "../dialog";
 import { ROLE_LABEL } from "../nav";
 import { useEffect, useState } from "react";
-import { api, Empty, Field, Modal, rp } from "../ui";
+import { api, Empty, Field, Modal, rp, Loading } from "../ui";
 export default function Users() {
-  const [users, setUsers] = useState<any[]>([]); const [deps, setDeps] = useState<any[]>([]); const [edit, setEdit] = useState<any>(null); const [err, setErr] = useState("");
-  const load = () => { api("/api/users").then(setUsers).catch((e) => setErr(e.message)); api("/api/departments").then(setDeps); };
+  const [users, setUsers] = useState<any[]>([]); const [ready, setReady] = useState(false); const [deps, setDeps] = useState<any[]>([]); const [edit, setEdit] = useState<any>(null); const [err, setErr] = useState("");
+  const load = () => { api("/api/users").then(setUsers).catch((e) => setErr(e.message)).finally(() => setReady(true)); api("/api/departments").then(setDeps); };
   useEffect(() => { load(); }, []);
   const run = (p: Promise<unknown>) => p.then(() => { setErr(""); setEdit(null); load(); }).catch((x) => setErr(x.message));
   const adjust = async (u: any) => { const a = Number(await promptDialog({ title: `Isi Saldo Dompet ${u.name}`, message: "Dipakai untuk koreksi, mis. transfer yang keliru ditolak. Tercatat di Jejak Audit.", confirmText: "Lanjut", input: { label: "Jumlah", money: true, required: true } })); if (!a || a <= 0) return; const note = await promptDialog({ title: `Alasan isi saldo ${rp(a)}`, confirmText: "Isi saldo", input: { label: "Alasan", placeholder: "mis. transfer 2 Nov yang ditolak keliru", required: true, multiline: true } }); if (!note) return; run(api("/api/wallet/adjust", "POST", { userId: u.id, amount: a, note })); };
@@ -17,7 +17,7 @@ export default function Users() {
     <div className="space-y-5">
       <div className="flex items-center"><h1 className="mr-auto text-2xl font-extrabold">Akun Penyewa & Staff</h1><button className="btn" onClick={() => setEdit({})}>Tambah user</button></div>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-      <div className="card overflow-x-auto p-0">{users.length === 0 ? <Empty text="Belum ada user." /> :
+      <div className="card overflow-x-auto p-0">{!ready ? <Loading /> : users.length === 0 ? <Empty text="Belum ada user." /> :
         <table className="cards-sm w-full text-sm"><thead className="border-b bg-paper"><tr>{["Nama", "Email", "Telepon", "Role", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{users.map((u) => <tr key={u.id}><td className="td font-semibold">{u.name}</td><td className="td">{u.email}</td><td className="td">{u.phone ?? "-"}</td><td className="td">{ROLE_LABEL[u.role] ?? u.role}</td><td className="td"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.isActive ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{u.isActive ? "Aktif" : "Nonaktif"}</span></td>
             <td className="td space-x-1 whitespace-nowrap"><button className="btn-ghost" onClick={() => run(api("/api/users", "PATCH", { id: u.id, isActive: !u.isActive }))}>{u.isActive ? "Nonaktifkan" : "Aktifkan"}</button>{u.role === "user" && <button className="btn-ghost" onClick={() => adjust(u)}>Isi saldo</button>}{u.role === "user" && <button className="btn-ghost" onClick={async () => (await confirmDialog({ title: `Reset PIN dompet ${u.name}?`, message: "Penyewa harus membuat PIN baru sebelum bisa membayar pakai saldo.", tone: "warning", confirmText: "Reset PIN" })) && run(api("/api/users", "PATCH", { id: u.id, resetPin: true }))}>Reset PIN</button>}<button className="btn-ghost" onClick={() => setEdit(u)}>Ubah</button><button className="btn-ghost btn-danger" onClick={async () => (await confirmDialog({ title: `Hapus akun ${u.name}?`, message: "Akun yang sudah punya riwayat sewa tidak bisa dihapus; nonaktifkan saja.", tone: "danger", confirmText: "Hapus akun" })) && run(api("/api/users", "DELETE", { id: u.id }))}>Hapus</button></td></tr>)}</tbody></table>}</div>

@@ -1,6 +1,7 @@
 "use client";
 import { confirmDialog } from "../dialog";
 import { useEffect, useState } from "react";
+import { useMe } from "../session";
 import { api, BTN_DANGER_SM as D, BTN_SM as B, Empty, Field, Modal, UploadField, rp, tgl, todayLocal as todayStr } from "../ui";
 import { hoursBetween, isTime, overtimePay } from "@/lib/overtime";
 const ST: Record<string, [string, string]> = { pending: ["Menunggu", "bg-amber-50 text-amber-800"], approved: ["Disetujui", "bg-emerald-50 text-emerald-800"], rejected: ["Ditolak", "bg-red-50 text-red-800"] };
@@ -10,10 +11,10 @@ const ymOf = (d: string) => String(d).slice(0, 7);
 const dateOf = (r: any) => String(r.workDate).slice(0, 10);
 const Photo = ({ url, onOpen }: { url: string; onOpen: (u: string) => void }) => <button type="button" onClick={() => onOpen(url)} aria-label="Lihat foto bukti"><img src={url} alt="Foto bukti lembur" className="h-12 w-12 rounded-lg border object-cover" /></button>;
 export default function Overtime() {
-  const [role, setRole] = useState(""); const [data, setData] = useState<any>({ rows: [] }); const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [img, setImg] = useState("");
+  const role = useMe()?.role; const [data, setData] = useState<any>({ rows: [] }); const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [img, setImg] = useState("");
   const load = () => api("/api/overtime").then(setData).catch((e) => setErr(e.message));
-  useEffect(() => { api("/api/me").then((m) => setRole(m.role)); load(); }, []);
-  if (!role) return <Empty text="Memuat…" />;
+  useEffect(() => { load(); }, []);
+  if (!role) return null;
   return <>{role === "employee" ? <Mine data={data} load={load} err={err} setErr={setErr} msg={msg} setMsg={setMsg} setImg={setImg} /> : <Admin rows={data.rows} load={load} err={err} setErr={setErr} setImg={setImg} />}
     {img && <Modal title="Foto bukti kegiatan lembur" onClose={() => setImg("")}><a href={img} target="_blank" rel="noreferrer"><img src={img} alt="Foto bukti lembur" className="max-h-[70vh] w-full rounded-lg border object-contain" /></a></Modal>}</>;
 }

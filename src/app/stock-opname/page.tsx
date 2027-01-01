@@ -9,7 +9,7 @@ export default function StockOpname() {
   const loadList = () => api("/api/stock-opname").then(setList).catch((e) => setErr(e.message));
   const open = (id: number) => api(`/api/stock-opname/${id}`).then(setCur).catch((e) => setErr(e.message));
   useEffect(() => { loadList(); }, []);
-  const create = async () => { const name = await promptDialog({ title: "Mulai sesi stock opname", message: "Semua aset aktif (kecuali yang sedang disewa) masuk daftar periksa.", confirmText: "Mulai sesi", input: { label: "Nama sesi", placeholder: "mis. Opname Gudang A Nov 2026", required: true } }); if (name) api("/api/stock-opname", "POST", { name }).then((o) => { loadList(); open(o.id); }).catch((x) => setErr(x.message)); };
+  const create = async () => { const name = await promptDialog({ title: "Mulai sesi stock opname", message: "Semua aset aktif (kecuali yang sedang disewa) masuk daftar periksa.", confirmText: "Mulai sesi", input: { label: "Nama sesi", placeholder: `mis. Opname Gudang A ${new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`, required: true } }); if (name) api("/api/stock-opname", "POST", { name }).then((o) => { loadList(); open(o.id); }).catch((x) => setErr(x.message)); };
   const onCode = (code: string) => {
     if (!ref.current) return;
     api(`/api/stock-opname/${ref.current.id}`, "POST", { code }).then((r) => { setMsg(`${r.already ? "Sudah tercatat" : "Ditemukan"}: ${r.code} ${r.name}${r.location ? ` (${r.location})` : ""}`); setErr(""); open(ref.current.id); }).catch((x) => { setMsg(""); setErr(x.message); });

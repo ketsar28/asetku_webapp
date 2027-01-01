@@ -1,15 +1,18 @@
 "use client";
+import Link from "next/link";
 import { confirmDialog } from "../dialog";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, Badge, BTN_DANGER_SM as D, BTN_GHOST_SM as G, BTN_SM as B, Empty, Field, Modal, PayFields, rp, tgl } from "../ui";
+import { useMe } from "../session";
+import { api, Badge, BTN_DANGER_SM as D, BTN_GHOST_SM as G, BTN_SM as B, Empty, Loading, Field, Modal, PayFields, rp, tgl } from "../ui";
 const TABS: [string, string][] = [["", "Semua"], ["pending", "Menunggu"], ["approved", "Disetujui"], ["completed", "Selesai"], ["rejected", "Ditolak"]];
 const sb = (n: React.ReactNode) => <span className="whitespace-nowrap">{n}</span>;
 export default function Purchases() {
-  const [rows, setRows] = useState<any[]>([]); const [staff, setStaff] = useState(false); const [err, setErr] = useState("");
-  const [filter, setFilter] = useState(""); const [dlg, setDlg] = useState<{ kind: "reject" | "handover"; g: any[] } | null>(null);
+  const [rows, setRows] = useState<any[]>([]); const [ready, setReady] = useState(false); const staff = useMe()?.role !== "user"; const [err, setErr] = useState("");
+  const [filter, setFilter] = useState(useSearchParams().get("status") ?? ""); const [dlg, setDlg] = useState<{ kind: "reject" | "handover"; g: any[] } | null>(null);
   const [ver, setVer] = useState<any>(null); const [vnote, setVnote] = useState(""); const [openG, setOpenG] = useState<Record<string, boolean>>({}); const [busy, setBusy] = useState(false);
-  const load = () => api("/api/purchases").then(setRows).catch((e) => setErr(e.message));
-  useEffect(() => { load(); api("/api/me").then((m) => setStaff(m.role !== "user")); }, []);
+  const load = () => api("/api/purchases").then(setRows).catch((e) => setErr(e.message)).finally(() => setReady(true));
+  useEffect(() => { load(); }, []);
   const run = (p: Promise<any>) => p.then(() => { setErr(""); load(); return true; }).catch((x) => { setErr(x.message); load(); return false; });
   const each = async (g: any[], fn: (r: any) => Promise<any>) => { for (const r of g) await fn(r); };
   const act = (g: any[], action: string) => run(each(g, (r) => api(`/api/purchases/${r.id}`, "POST", { action })));
@@ -33,7 +36,7 @@ export default function Purchases() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3"><div className="mr-auto"><h1 className="text-2xl font-extrabold text-ink">{staff ? "Pesanan Pembelian" : "Pembelian Saya"}</h1>
         <p className="mt-0.5 text-sm text-slate-500">{staff ? "Kelola pengajuan pembelian aset, verifikasi pembayaran, dan serah terima." : "Pantau status pembelian, pembayaran, dan serah terima aset Anda."}</p></div>
-        {!staff && <a className="btn" href="/catalog">Beli aset lain</a>}<button className="btn-ghost" onClick={() => print()}>Cetak / PDF</button></div>
+        {!staff && <Link className="btn" href="/catalog">Beli aset lain</Link>}<button className="btn-ghost" onClick={() => print()}>Cetak / PDF</button></div>
       <div className="flex flex-wrap gap-2 print:hidden" role="tablist" aria-label="Filter status">
         {TABS.map(([v, l]) => { const n = v ? rows.filter((r) => r.status === v).length : rows.length, on = filter === v;
           return <button key={v || "all"} role="tab" aria-selected={on} onClick={() => setFilter(v)} className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${on ? "border-ink bg-ink text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{l}<span className={`rounded-full px-1.5 text-xs font-semibold ${on ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>{n}</span></button>; })}
@@ -59,7 +62,7 @@ export default function Purchases() {
               <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{rp(total)}</td>
               <td className="td !py-3.5">{samePay ? sb(<Badge v={r0.paymentStatus} />) : <span className="text-xs text-slate-500">Campur</span>}</td>
               <td className="td !py-3.5 min-w-[200px]"><div className="flex flex-wrap items-center justify-end gap-1.5">
-                {!staff && unpaid && !verifying && <a className={B} href={`/buy-checkout?group=${r0.groupNo ?? ""}${r0.groupNo ? "" : `&order=${r0.id}`}`}>Bayar</a>}
+                {!staff && unpaid && !verifying && <Link className={B} href={`/buy-checkout?group=${r0.groupNo ?? ""}${r0.groupNo ? "" : `&order=${r0.id}`}`}>Bayar</Link>}
                 {!staff && allPending && !verifying && <button className={D} onClick={() => cancel(g)}>Batalkan</button>}
                 {staff && pend && <button className={B} onClick={() => act(g.filter((x) => x.status === "pending"), "approve")}>Setujui</button>}
                 {staff && appr && <button className={B} onClick={() => setDlg({ kind: "handover", g })}>Serahkan</button>}

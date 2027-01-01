@@ -1,10 +1,10 @@
 "use client";
 import { promptDialog } from "../dialog";
 import { useEffect, useState } from "react";
-import { api, Badge, Empty, Field, Modal, PayFields, rp, tgl } from "../ui";
+import { api, Badge, Empty, Field, Modal, PayFields, rp, tgl, Loading } from "../ui";
 export default function Maintenance() {
-  const [rows, setRows] = useState<any[]>([]); const [assets, setAssets] = useState<any[]>([]); const [open, setOpen] = useState(false); const [err, setErr] = useState(""); const [broken, setBroken] = useState<any[]>([]); const [fix, setFix] = useState<any[] | null>(null); const [fixDone, setFixDone] = useState(false);
-  const load = () => api("/api/maintenance").then(setRows).catch((e) => setErr(e.message));
+  const [rows, setRows] = useState<any[]>([]); const [ready, setReady] = useState(false); const [assets, setAssets] = useState<any[]>([]); const [open, setOpen] = useState(false); const [err, setErr] = useState(""); const [broken, setBroken] = useState<any[]>([]); const [fix, setFix] = useState<any[] | null>(null); const [fixDone, setFixDone] = useState(false);
+  const load = () => api("/api/maintenance").then(setRows).catch((e) => setErr(e.message)).finally(() => setReady(true));
   const loadBroken = () => api("/api/maintenance/repair").then(setBroken).catch((e) => setErr(e.message));
   useEffect(() => { load(); loadBroken(); api("/api/assets").then(setAssets); }, []);
   const run = (p: Promise<unknown>) => p.then(() => { setErr(""); setOpen(false); load(); loadBroken(); api("/api/assets").then(setAssets); }).catch((x) => setErr(x.message));
@@ -29,7 +29,7 @@ export default function Maintenance() {
             <td className="td text-right"><button className="btn !px-3 !py-1.5 !text-[13px]" onClick={() => { setFixDone(false); setFix([a]); }}>Perbaiki</button></td></tr>)}</tbody></table></div>}
       </div>
       <h2 className="pt-2 text-lg font-bold text-ink">Riwayat & jadwal perawatan</h2>
-      <div className="card overflow-x-auto p-0">{rows.length === 0 ? <Empty text="Belum ada perawatan. Jadwalkan saat aset perlu diservis." /> :
+      <div className="card overflow-x-auto p-0">{!ready ? <Loading /> : rows.length === 0 ? <Empty text="Belum ada perawatan. Jadwalkan saat aset perlu diservis." /> :
         <table className="cards-sm w-full text-sm"><thead className="border-b bg-paper"><tr>{["Aset", "Tanggal", "Pekerjaan", "Vendor", "Biaya", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{rows.map((r) => <tr key={r.id}><td className="td font-semibold">{r.asset.name}</td><td className="td whitespace-nowrap">{tgl(r.maintenanceDate)}</td><td className="td">{r.description}</td><td className="td">{r.vendor ?? "-"}</td><td className="td">{r.cost ? rp(r.cost) : "-"}</td><td className="td"><Badge v={r.status} /></td>
             <td className="td space-x-1 whitespace-nowrap">{r.status === "scheduled" && <button className="btn-ghost" onClick={() => run(api("/api/maintenance", "PATCH", { id: r.id, status: "in_progress" }))}>Mulai</button>}{r.status !== "completed" && <button className="btn" onClick={() => done(r.id)}>Selesai</button>}</td></tr>)}</tbody></table>}</div>

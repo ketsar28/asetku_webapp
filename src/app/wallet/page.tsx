@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Empty, Field, Modal, rp, tglWaktu } from "../ui";
+import { api, Empty, Field, Modal, rp, tglWaktu, ErrorBox, Loading } from "../ui";
 import { BANKS } from "@/lib/banks";
 const L: Record<string, string> = { refund: "Refund sewa", payment: "Pembayaran sewa", withdraw: "Penarikan saldo", withdraw_back: "Penarikan dibatalkan", adjust: "Penyesuaian admin" };
 const pinInp = (v: string, set: (s: string) => void) => <input type="password" inputMode="numeric" maxLength={6} value={v} onChange={(e) => set(e.target.value.replace(/\D/g, ""))} className="inp tracking-[0.5em]" placeholder="••••••" />;
@@ -12,7 +12,7 @@ export default function Wallet() {
   const done = (t: string) => { setM(""); setErr(""); setMsg(t); setPin(""); setPin2(""); setCur(""); load(); };
   async function savePin(e: React.FormEvent) { e.preventDefault(); if (pin !== pin2) return setErr("Konfirmasi PIN tidak sama"); try { await api("/api/wallet/pin", "POST", { pin, currentPin: cur }); done("PIN berhasil disimpan."); } catch (x: any) { setErr(x.message); } }
   async function withdraw(e: React.FormEvent<HTMLFormElement>) { e.preventDefault(); try { await api("/api/wallet/withdraw", "POST", { ...Object.fromEntries(new FormData(e.currentTarget)), pin }); done("Permintaan penarikan dikirim. Admin akan mentransfer ke rekening Anda."); } catch (x: any) { setErr(x.message); } }
-  if (!w) return <p className="text-slate-500">{err || "Memuat…"}</p>;
+  if (!w) return err ? <ErrorBox text={err} /> : <Loading />;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="text-2xl font-extrabold">Dompet AsetKu</h1>
