@@ -16,7 +16,7 @@ const STAF: QA[] = [
   ["Urutan memproses sewa", <>Di <L h="/loans">Sewa & Serah Terima</L>: <b>Cek bukti</b>, <b>Setujui</b>, <b>Serahkan</b>, lalu <b>Terima kembali</b>. Berita acara tersedia setelah disetujui dan kwitansi setelah lunas.</>],
   ["Kapan memilih “Tolak bukti” dan kapan “Tolak pesanan & refund”?", "Tolak bukti bila uang belum masuk atau buktinya keliru. Tolak pesanan & refund bila uang sudah diterima tetapi pesanannya tidak bisa dilayani."],
   ["Aset kembali dalam keadaan rusak", <>Pilih kondisi <b>Rusak</b> saat menerima kembali dan isi biaya gantinya. Aset otomatis masuk daftar di <L h="/maintenance">Perawatan Aset</L>.</>],
-  ["Cara stock opname", <>Mulai sesi di <L h="/stock-opname">Stock Opname</L>, lalu pindai kode aset dengan kamera. Aset yang tidak dipindai sampai sesi ditutup tercatat hilang.</>],
+  ["Cara stock opname", <>Mulai sesi di <L h="/stock-opname">Stock Opname</L>, lalu ketik kode pada label aset atau tekan <b>Ada</b> di daftarnya. Aset yang belum dicek sampai sesi ditutup tercatat hilang.</>],
 ];
 const UANG: QA[] = [
   ["Kenapa transaksi otomatis tidak bisa dihapus?", "Catatan sewa, denda, dan gaji berasal dari proses aslinya. Hanya catatan manual yang bisa dibatalkan, dan alasannya tersimpan di jejak audit."],

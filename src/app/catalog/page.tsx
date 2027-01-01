@@ -7,7 +7,7 @@ import { charges, saleCharges } from "@/lib/pricing";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import { toast } from "../dialog";
 import { Icon } from "../icons";
-import { api, Badge, Empty, ErrorBox, Field, Modal, parseSpecs, rp, Skeleton, tgl, todayLocal, useDebounced } from "../ui";
+import { api, Badge, Empty, ErrorBox, Field, Modal, parseSpecs, merek, rp, Skeleton, tgl, todayLocal, useDebounced } from "../ui";
 
 const unit = (a: any) => (a.rentalUnit === "month" ? "bulan" : "hari");
 const forSale = (a: any) => a.status === "available" && Number(a.salePrice) > 0;
@@ -26,7 +26,7 @@ export default function Catalog() {
   const load = () => api("/api/assets").then((x) => { setAssets(x); setErr(""); }).catch((e) => setErr(e.message));
   const show = (a: any) => { setInfo(a); api(`/api/assets/${a.id}`).then((x) => setInfo((i: any) => (i?.id === x.id ? { ...x, ready: true } : i))).catch((e) => { setInfo(null); setErr(e.message); }); };
   useEffect(() => { load(); try { const s = JSON.parse(sessionStorage.getItem(KEY) ?? "{}"); setCart(s.cart ?? []); setBuy(s.buy ?? []); } catch {} }, []);
-  useEffect(() => { const a = deep && assets?.find((x) => x.id === deep); if (a) show(a); }, [deep, assets]);
+  useEffect(() => { if (!deep || !assets) return; const a = assets.find((x) => x.id === deep); if (a) show(a); else api(`/api/assets/${deep}`).then((x) => setInfo({ ...x, ready: true })).catch((e) => setErr(e.message)); }, [deep, assets]); // aset yang sedang dipinjam tidak ada di daftar, tetapi kalendernya tetap bisa dilihat
   // Keranjang ikut tersimpan selama tab terbuka, jadi tidak hilang saat pindah halaman
   const save = (c: number[], b: number[]) => { setCart(c); setBuy(b); sessionStorage.setItem(KEY, JSON.stringify({ cart: c, buy: b })); };
   const toggle = (id: number) => save(cart.includes(id) ? cart.filter((x) => x !== id) : [...cart, id], buy.filter((x) => x !== id));
@@ -59,7 +59,7 @@ export default function Catalog() {
           <article key={a.id} className={`card-hover group flex flex-col overflow-hidden rounded-2xl border bg-white ${on || onBuy ? "border-moss ring-2 ring-moss/30" : "border-slate-200"}`}>
             <button onClick={() => show(a)} className="relative block overflow-hidden text-left" aria-label={`Detail ${a.name}`}>{a.imageUrl ? <img src={thumb(a.imageUrl)} alt={a.name} loading="lazy" className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid aspect-[4/3] place-items-center bg-ink text-4xl font-extrabold text-white/80">{a.name.slice(0, 2).toUpperCase()}</div>}
               {a.status !== "available" && <span className="absolute left-2 top-2"><Badge v={a.status} /></span>}{(on || onBuy) && <span className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-moss text-white shadow animate-[pop_.2s_ease-out]"><Icon n="check" s={18} /></span>}</button>
-            <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4"><div><button onClick={() => show(a)} className="line-clamp-2 text-left font-bold leading-snug hover:text-moss">{a.name}</button><p className="mt-0.5 truncate text-xs text-slate-500">{[a.brand !== "-" && a.brand, a.model].filter(Boolean).join(" ") || a.category.name}</p></div>
+            <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4"><div><button onClick={() => show(a)} className="line-clamp-2 text-left font-bold leading-snug hover:text-moss">{a.name}</button><p className="mt-0.5 truncate text-xs text-slate-500">{[a.assetCode, merek(a)].filter(Boolean).join(" • ")}</p></div>
               {a.location && <p className="flex items-center gap-1 truncate text-xs text-slate-500"><Icon n="pin" s={13} />{a.location}</p>}
               <div className="mt-auto space-y-2 pt-1"><Price a={a} />
                 {canRent(a) && <button className={`w-full ${on ? "btn-ghost justify-center !border-moss !text-moss" : "btn"}`} onClick={() => { toggle(a.id); if (!on) toast(`${a.name} masuk keranjang sewa.`); }}>{on ? "Batal pilih" : "Sewa"}</button>}
@@ -78,6 +78,7 @@ export default function Catalog() {
         {!info.ready ? <div className="space-y-2"><Skeleton /><Skeleton /><Skeleton className="h-4 w-2/3" /></div> : <>{info.description && <p className="leading-relaxed text-slate-700">{info.description}</p>}
           {!saleOnly(info) && <AvailabilityCalendar assetId={info.id} />}
           {parseSpecs(info.specs).length > 0 && <div><p className="mb-1 font-bold">Spesifikasi</p><dl className="divide-y rounded-lg border">{parseSpecs(info.specs).map(([k, v], i) => <div key={i} className="grid grid-cols-[2fr_3fr] gap-3 px-3 py-2"><dt className="text-slate-500">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl></div>}</>}
+        {info.status !== "available" && <p className="rounded-xl bg-amber-50 p-3 text-amber-800">{info.status === "borrowed" ? "Aset ini sedang disewa. Lihat kalender untuk tanggal yang masih kosong, lalu cek katalog lagi setelah aset dikembalikan." : "Aset ini sudah tidak tersedia."}</p>}
         <div className="grid gap-2 sm:grid-cols-2">{canRent(info) && <button className="btn" onClick={() => { if (!cart.includes(info.id)) toggle(info.id); setInfo(null); }}>{cart.includes(info.id) ? "Sudah di keranjang sewa" : "Sewa aset ini"}</button>}{forSale(info) && <button className={saleOnly(info) ? "btn" : "btn-ghost justify-center"} onClick={() => { if (!buy.includes(info.id)) toggleBuy(info.id); setInfo(null); }}>{buy.includes(info.id) ? "Sudah di keranjang beli" : "Beli aset ini"}</button>}</div>
       </div></Modal>}
 

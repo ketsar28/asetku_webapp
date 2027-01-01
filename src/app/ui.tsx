@@ -16,7 +16,9 @@ const tone: Record<string, string> = {
 const label: Record<string, string> = { available: "Tersedia", borrowed: "Dipinjam", disposed: "Dihapus", sold: "Terjual / ditahan", good: "Baik", damaged: "Rusak", maintenance: "Perawatan",
   pending: "Menunggu", approved: "Disetujui", rejected: "Ditolak", on_loan: "Dipinjam", returned: "Dikembalikan", overdue: "Terlambat", paid: "Lunas", refund_due: "Menunggu refund", refunded: "Refund selesai", verifying: "Menunggu verifikasi", unpaid: "Belum dibayar", scheduled: "Dijadwalkan", in_progress: "Dikerjakan", completed: "Selesai" };
 export const Badge = ({ v }: { v: string }) => <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone[v] ?? "bg-slate-100"}`}>{label[v] ?? v}</span>;
-export const rp = (n: unknown) => `Rp ${Number(n ?? 0).toLocaleString("id-ID")}`;
+export const rp = (n: unknown) => { const v = Number(n ?? 0); return `${v < 0 ? "-" : ""}Rp ${Math.abs(v).toLocaleString("id-ID")}`; };
+/** Merek dan model aset; tanda "-" berarti tanpa merek (gedung, lapangan). */
+export const merek = (a: any): string => [a.brand, a.model].filter((x) => x && x !== "-").join(" ");
 export const tglWaktu = (d?: string) => (d ? new Date(d).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(/\./g, ":") : "-");
 export const tgl = (d?: string) => (d ? new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "-");
 /** Tanggal/bulan hari ini menurut jam lokal browser ("YYYY-MM-DD" / "YYYY-MM"), untuk nilai awal input. */
@@ -51,7 +53,7 @@ export const Loading = ({ rows = 5, cards = 0 }: { rows?: number; cards?: number
 export function Stat({ label, value, icon, fmt, hint, tone = "plain", href }: { label: string; value: number; icon?: string; fmt?: (n: number) => string; hint?: React.ReactNode; tone?: "plain" | "dark" | "good" | "bad" | "warn"; href?: string }) {
   const dark = tone === "dark", ic = { plain: "bg-paper text-ink", dark: "bg-white/10 text-white", good: "bg-emerald-50 text-moss", bad: "bg-red-50 text-red-700", warn: "bg-amber-50 text-amber-700" }[tone];
   const body = <><div className="flex items-start justify-between gap-2"><p className={`text-sm ${dark ? "text-white/70" : "text-slate-500"}`}>{label}</p>{icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ic}`}><Icon n={icon} s={18} /></span>}</div>
-    <p className={`mt-1 truncate font-extrabold tracking-tight ${fmt ? "text-xl sm:text-2xl" : "text-3xl"}`}><CountUp value={value} fmt={fmt} /></p>{hint && <div className={`mt-1 text-xs ${dark ? "text-white/60" : "text-slate-500"}`}>{hint}</div>}</>;
+    <p className={`mt-1 truncate font-extrabold tracking-tight ${!fmt ? "text-3xl" : fmt(value).length > 15 ? "text-base sm:text-lg 2xl:text-xl" : "text-xl sm:text-2xl"}`}><CountUp value={value} fmt={fmt} /></p>{hint && <div className={`mt-1 text-xs ${dark ? "text-white/60" : "text-slate-500"}`}>{hint}</div>}</>;
   const cls = `block rounded-xl border p-4 ${dark ? "border-ink bg-ink text-white" : "border-slate-200 bg-white"} ${href ? "card-hover" : ""}`;
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }

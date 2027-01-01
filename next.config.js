@@ -24,7 +24,7 @@ module.exports = {
     return [
       { source: "/(.*)", headers: [
         { key: "X-Content-Type-Options", value: "nosniff" }, { key: "X-Frame-Options", value: "SAMEORIGIN" },
-        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }, { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }, { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ] },
       { source: "/img/:path*", headers: cache(30) }, { source: "/brand/:path*", headers: cache(30) }, { source: "/icons/:path*", headers: cache(30) }, { source: "/logo.png", headers: cache(7) },
     ];

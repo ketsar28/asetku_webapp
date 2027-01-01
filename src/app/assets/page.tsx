@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { thumb } from "@/lib/asset-photo";
 import { Icon } from "../icons";
 import { useMe } from "../session";
-import { api, Badge, Empty, Field, Modal, PayFields, UploadField, rp, tgl, Loading, useDebounced } from "../ui";
+import { api, Badge, Empty, Field, Modal, PayFields, UploadField, merek, rp, tgl, Loading, useDebounced } from "../ui";
 export default function Assets() {
   const [rows, setRows] = useState<any[]>([]); const [ready, setReady] = useState(false); const sp = useSearchParams(), ubah = sp.get("ubah"), tambah = sp.get("tambah"); const [cats, setCats] = useState<any[]>([]); const [edit, setEdit] = useState<any>(null);
   const [cat, setCat] = useState(""); const [n, setN] = useState(50); const [err, setErr] = useState(""); const [q, setQ] = useState(""), dq = useDebounced(q.trim()); const admin = useMe()?.role === "admin";
@@ -39,7 +39,7 @@ export default function Assets() {
         {!ready ? <Loading rows={10} /> : rows.length === 0 ? <Empty text={q ? "Tidak ada aset yang cocok." : "Belum ada aset. Klik “Tambah aset” untuk memulai."} /> :
         <table className="cards-sm w-full text-sm"><thead className="border-b bg-paper"><tr>{["Kode", "Nama", "Kategori", "Lokasi", "Kondisi", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{rows.filter((a) => !cat || a.category.name === cat).slice(0, n).map((a) => (
-            <tr key={a.id} className={a.status === "sold" ? "bg-red-50/50" : ""}><td className="td font-mono text-xs">{a.assetCode}</td><td className="td"><Link href={`/assets/${a.id}`} className="group flex items-center gap-3 font-semibold max-md:justify-end"><img src={thumb(a.imageUrl) || "/logo.png"} alt="" loading="lazy" className="h-10 w-10 rounded-lg object-cover" /><span className="text-left group-hover:text-moss">{a.name}<span className="block text-xs font-normal text-slate-500">{[a.brand, a.model].filter(Boolean).join(" ")}</span></span></Link></td>
+            <tr key={a.id} className={a.status === "sold" ? "bg-red-50/50" : ""}><td className="td font-mono text-xs">{a.assetCode}</td><td className="td"><Link href={`/assets/${a.id}`} className="group flex items-center gap-3 font-semibold max-md:justify-end"><img src={thumb(a.imageUrl) || "/logo.png"} alt="" loading="lazy" className="h-10 w-10 rounded-lg object-cover" /><span className="text-left group-hover:text-moss">{a.name}<span className="block text-xs font-normal text-slate-500">{merek(a) || a.category.name}</span></span></Link></td>
               <td className="td">{a.category.name}</td><td className="td">{a.location ?? "-"}</td><td className="td"><Badge v={a.condition} /></td><td className="td"><Badge v={a.status} />{a.status === "sold" && <div className="mt-1 text-xs font-medium text-red-700">Terjual {tgl(a.soldAt)}{Number(a.salePrice) > 0 ? ` • ${rp(a.salePrice)}` : ""}</div>}{a.status === "available" && Number(a.salePrice) > 0 && <div className="mt-1 text-xs text-slate-500">{Number(a.rentalRate) > 0 ? "Disewa & dijual" : "Hanya dijual"} {rp(a.salePrice)}</div>}</td>
               <td className="td space-x-1 whitespace-nowrap"><Link className="btn-ghost" href={`/assets/${a.id}`}><Icon n="eye" s={16} />Detail</Link><button className="btn-ghost" onClick={() => openEdit(a.id)}>Ubah</button>{admin && <button className="btn-ghost btn-danger" onClick={() => del(a)}>Hapus</button>}</td></tr>))}</tbody></table>}
       </div>

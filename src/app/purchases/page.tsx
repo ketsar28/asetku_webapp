@@ -44,7 +44,7 @@ export default function Purchases() {
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="card max-h-[75vh] overflow-auto p-0 shadow-sm">
         {groups.length === 0 ? <Empty text={staff ? "Belum ada pesanan pembelian." : "Belum ada pembelian. Pilih aset yang dijual di Katalog."} /> :
-        <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["No. pesanan", "Barang", ...(staff ? ["Pembeli"] : []), "Tanggal", "Status", "Total", "Pembayaran", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
+        <table className="cards-sm w-full text-sm"><thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50"><tr>{["Barang", ...(staff ? ["Pembeli"] : []), "Tanggal", "Status", "Tagihan", ""].map((h, i) => <th key={h || i} className="th !text-[11px] uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{groups.map((g) => {
             const r0 = g[0], k = r0.groupNo ?? r0.orderNumber, isOpen = !!openG[k], many = g.length > 3, list = many && !isOpen ? g.slice(0, 3) : g;
             const sameSt = new Set(g.map((x) => x.status)).size === 1, samePay = new Set(g.map((x) => x.paymentStatus)).size === 1;
@@ -52,16 +52,14 @@ export default function Purchases() {
             const unpaid = open.some((x) => x.paymentStatus === "unpaid"), verifying = g.find((x) => x.paymentStatus === "verifying"), withProof = g.find((x) => x.proofUrl);
             const allPending = g.every((x) => x.status === "pending"), pend = g.some((x) => x.status === "pending"), appr = g.some((x) => x.status === "approved");
             return <tr key={k} className="align-top transition hover:bg-slate-50/70">
-              <td className="td !py-3.5 whitespace-nowrap font-mono text-xs text-slate-500">{k}<span className="mt-1.5 block"><span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-moss">{g.length} aset</span>{g.some((x) => x.insurance) && <span className="ml-1 inline-block rounded-full bg-sky-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-sky-800">Asuransi</span>}</span></td>
-              <td className="td !py-3.5 min-w-[300px]"><div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50/60">
+              <td className="td !py-3.5"><p className="mb-1.5 font-mono text-xs text-slate-500 max-md:text-left">{k} <span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-moss">{g.length} aset</span>{g.some((x) => x.insurance) && <span className="ml-1 inline-block rounded-full bg-sky-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-sky-800">Asuransi</span>}</p><div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50/60">
                 <ul className={`divide-y divide-slate-100 ${many && isOpen ? "max-h-64 overflow-y-auto" : ""}`}>{list.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 px-3 py-2"><span className="min-w-0"><span className="block font-semibold text-ink">{x.asset.name}</span><span className="text-xs text-slate-500">{x.asset.assetCode} • {rp(x.price)}</span></span>{!sameSt && <span className="shrink-0">{sb(<Badge v={x.status} />)}</span>}</li>)}</ul>
                 {many && <button className="w-full border-t border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-moss hover:bg-slate-50" onClick={() => setOpenG((o) => ({ ...o, [k]: !isOpen }))}>{isOpen ? "Ringkas daftar ▴" : `Lihat semua ${g.length} aset ▾`}</button>}</div></td>
               {staff && <td className="td !py-3.5 font-medium text-slate-700">{r0.user.name}</td>}
               <td className="td !py-3.5 whitespace-nowrap">{tgl(r0.createdAt)}</td>
               <td className="td !py-3.5">{sameSt ? sb(<Badge v={r0.status} />) : <span className="text-xs text-slate-500">Campur</span>}</td>
-              <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{rp(total)}</td>
-              <td className="td !py-3.5">{samePay ? sb(<Badge v={r0.paymentStatus} />) : <span className="text-xs text-slate-500">Campur</span>}</td>
-              <td className="td !py-3.5 min-w-[200px]"><div className="flex flex-wrap items-center justify-end gap-1.5">
+              <td className="td !py-3.5 whitespace-nowrap font-semibold tabular-nums text-ink">{rp(total)}<span className="mt-1 block font-normal">{samePay ? sb(<Badge v={r0.paymentStatus} />) : <span className="text-xs text-slate-500">Campur</span>}</span></td>
+              <td className="td !py-3.5"><div className="flex flex-wrap items-center justify-end gap-1.5">
                 {!staff && unpaid && !verifying && <Link className={B} href={`/buy-checkout?group=${r0.groupNo ?? ""}${r0.groupNo ? "" : `&order=${r0.id}`}`}>Bayar</Link>}
                 {!staff && allPending && !verifying && <button className={D} onClick={() => cancel(g)}>Batalkan</button>}
                 {staff && pend && <button className={B} onClick={() => act(g.filter((x) => x.status === "pending"), "approve")}>Setujui</button>}

@@ -5,12 +5,12 @@ export const GET = route(["admin", "staff"], async (_s, _r: Request, { params }:
   const o = await prisma.stockOpname.findUnique({ where: { id: Number(params.id) }, include: { items: { include: { asset: { select: { assetCode: true, name: true, location: true, category: { select: { name: true } } } } }, orderBy: { asset: { assetCode: "asc" } } } } });
   if (!o) throw new ApiError(404, "Sesi opname tidak ditemukan"); return o;
 });
-/** Tandai aset ditemukan berdasarkan kode (hasil scan QR atau ketik manual). */
+/** Tandai aset ditemukan berdasarkan kode yang diketik petugas atau tombol Ada di daftar. */
 export const POST = route(["admin", "staff"], async (s, req: Request, { params }: P) => {
   const { code } = await req.json(); need(String(code ?? "").trim(), "Kode aset kosong");
   const id = Number(params.id) || 0;
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM stock_opnames WHERE id = ${id} FOR UPDATE`; // antre dengan "Tutup sesi" agar scan tidak masuk ke sesi yang sedang/sudah ditutup
+    await tx.$queryRaw`SELECT id FROM stock_opnames WHERE id = ${id} FOR UPDATE`; // antre dengan "Tutup sesi" agar penandaan tidak masuk ke sesi yang sedang/sudah ditutup
     const o = await tx.stockOpname.findUnique({ where: { id } });
     if (!o) throw new ApiError(404, "Sesi opname tidak ditemukan"); if (o.status !== "open") throw new ApiError(409, "Sesi opname sudah ditutup");
     const a = await tx.asset.findUnique({ where: { assetCode: String(code).trim().toUpperCase() } });

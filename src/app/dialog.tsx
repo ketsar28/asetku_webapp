@@ -99,7 +99,7 @@ export function DialogHost() {
           </div>
         </div>
       )}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-[110] flex flex-col items-center gap-2 px-3 sm:inset-x-auto sm:right-4 sm:items-end print:hidden" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-[110] flex flex-col items-center gap-2 px-3 sm:inset-x-auto sm:right-4 sm:items-end print:hidden" aria-live="polite">
         {toasts.map((x) => (
           <div key={x.id} className="pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-lg animate-[pop_.18s_ease-out]">
             <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${TONE[x.tone].ring}`}><Ico d={TONE[x.tone].icon} c="h-4 w-4" /></span><span className="pt-0.5">{x.text}</span>
