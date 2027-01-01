@@ -22,7 +22,7 @@
 <tr><td><b>MySQL</b></td><td>Basis data</td><td>Banyak digunakan, gratis, serta mendukung transaksi dan penguncian baris.</td></tr>
 <tr><td><b>JWT + cookie httpOnly</b></td><td>Sesi login</td><td>Token tidak dapat dibaca oleh skrip di browser dan berlaku 8 jam.</td></tr>
 <tr><td><b>bcrypt</b></td><td>Enkripsi kata sandi &amp; PIN</td><td>Kata sandi tidak pernah disimpan dalam bentuk aslinya.</td></tr>
-<tr><td>exceljs, recharts</td><td>Ekspor Excel, grafik</td><td>Laporan keuangan dapat diunduh dan divisualisasikan.</td></tr>
+<tr><td>exceljs</td><td>Ekspor Excel</td><td>Laporan keuangan dapat diunduh. Grafik digambar langsung dengan SVG supaya halaman tetap ringan.</td></tr>
 <tr><td>Nodemailer, Fonnte, Midtrans</td><td>Email, WhatsApp, pembayaran online</td><td>Bersifat <b>opsional</b>; aplikasi tetap berjalan normal tanpa konfigurasi ini.</td></tr>
 </table>
 
@@ -30,7 +30,7 @@
 <div class="flow">
   <div class="step"><b>Browser / Ponsel</b><small>Halaman React, dapat dipasang sebagai PWA</small></div><div class="arr">→</div>
   <div class="step"><b>Middleware</b><small>Memeriksa login &amp; peran sebelum halaman dibuka</small></div><div class="arr">→</div>
-  <div class="step"><b>API</b><small>±70 endpoint <code>/api/...</code> dengan pemeriksaan akses seragam</small></div><div class="arr">→</div>
+  <div class="step"><b>API</b><small>73 alamat <code>/api/...</code> dengan pemeriksaan akses seragam</small></div><div class="arr">→</div>
   <div class="step"><b>Logika bisnis</b><small><code>src/lib</code>: harga, keuangan, dompet, pajak, gaji</small></div><div class="arr">→</div>
   <div class="step end"><b>Prisma → MySQL</b><small>22 tabel, transaksi atomik</small></div>
 </div>
@@ -47,10 +47,12 @@
 ├─ src/app/&lt;halaman&gt;/page.tsx   ← tampilan (katalog, sewa, keuangan, gaji, ...)
 ├─ src/app/api/**/route.ts      ← endpoint API
 ├─ public/brand, public/img     ← logo dan foto aset
-├─ scripts/                 ← pemeriksaan kode, cadangan basis data
-└─ docs/                    ← proposal, ERD, use case, UAT, presentasi, panduan tim</pre>
+├─ tests/                   ← uji unit
+├─ scripts/                 ← pemeriksaan kode, uji alur, cadangan basis data
+├─ deploy/                  ← skrip dan konfigurasi server
+└─ docs/                    ← ERD, alur, hasil uji, panduan, dan laporan</pre>
 
-<h2 class="pb">4. Basis data (22 tabel)</h2>
+<h2>4. Basis data (22 tabel)</h2>
 <table><tr><th style="width:24%">Kelompok</th><th>Tabel</th></tr>
 <tr><td>Pengguna</td><td><code>users</code> (termasuk saldo dompet &amp; PIN), <code>departments</code>, <code>password_resets</code>, <code>notifications</code></td></tr>
 <tr><td>Aset</td><td><code>assets</code>, <code>categories</code>, <code>asset_logs</code> (riwayat), <code>maintenance_records</code>, <code>stock_opnames</code>, <code>stock_opname_items</code></td></tr>
@@ -72,15 +74,16 @@
 <ol>
   <li>Saat login, server memverifikasi email dan kata sandi, lalu menerbitkan <b>token JWT</b> berisi identitas dan peran pengguna yang disimpan di cookie aman selama 8 jam.</li>
   <li>Saat halaman dibuka, <b>middleware</b> membaca token dan mengarahkan pengguna ke halaman sesuai perannya.</li>
-  <li>Setiap permintaan API <b>diperiksa ulang ke basis data</b>: apakah akun masih aktif dan perannya tidak berubah. Akun yang dinonaktifkan langsung kehilangan akses meskipun tokennya belum kedaluwarsa.</li>
+  <li>Setiap permintaan API <b>diperiksa ulang ke basis data</b>: apakah akun masih aktif dan perannya tidak berubah. Akun yang dinonaktifkan langsung kehilangan akses, dan mengganti kata sandi mengakhiri sesi di perangkat lain.</li>
+  <li>Akun yang dibuat admin wajib mengganti kata sandi saat pertama masuk.</li>
   <li>Data selalu dibatasi sesuai pemiliknya: penyewa hanya melihat pesanannya sendiri, dan karyawan hanya melihat pengajuan miliknya.</li>
 </ol>
 <div class="box tip"><b>Pemulihan kata sandi</b>Tautan reset menggunakan token acak yang disimpan dalam bentuk terenkripsi, berlaku 1 jam, dan hanya dapat digunakan sekali. Tanpa konfigurasi email, tautan ditampilkan di terminal untuk keperluan pengembangan.</div>
 
-<h2 class="pb">6. Integritas data</h2>
+<h2>6. Integritas data</h2>
 <p>Ketika beberapa pengguna melakukan aksi yang sama secara bersamaan, atau satu pengguna menekan tombol dua kali, data berisiko tercatat ganda (<b>race condition</b>). AsetKu menangani risiko tersebut sebagai berikut:</p>
 <table><tr><th style="width:30%">Risiko</th><th>Penanganan</th></tr>
-<tr><td>Dua penyewa memesan aset dan tanggal yang sama secara bersamaan</td><td>Data aset <b>dikunci</b> sementara selama pemeriksaan jadwal, sehingga permintaan kedua menunggu lalu ditolak. <i>Telah diuji: dari 4 permintaan bersamaan, hanya 1 yang diterima.</i></td></tr>
+<tr><td>Dua penyewa memesan aset dan tanggal yang sama secara bersamaan</td><td>Data aset <b>dikunci</b> sementara selama pemeriksaan jadwal, sehingga permintaan kedua menunggu lalu ditolak. <i>Telah diuji: dari 3 permintaan bersamaan, hanya 1 yang diterima.</i></td></tr>
 <tr><td>Tombol bayar dengan saldo ditekan dua kali</td><td>Status tagihan diubah dalam satu langkah atomik, sehingga saldo hanya terpotong sekali.</td></tr>
 <tr><td>Pengembalian dana diproses dua kali</td><td>Pengembalian dana hanya berjalan bila status masih "Lunas" dan langsung diubah dalam langkah yang sama.</td></tr>
 <tr><td>Saldo dompet bernilai negatif</td><td>Saldo diperbarui secara atomik dan diperiksa; bila hasilnya negatif, seluruh transaksi dibatalkan.</td></tr>
@@ -100,7 +103,7 @@
   <li>Penjadwal otomatis dilindungi kunci rahasia, dan notifikasi dari Midtrans diverifikasi dengan tanda tangan digital.</li>
 </ul>
 
-<h2 class="pb">8. Instalasi &amp; menjalankan aplikasi</h2>
+<h2>8. Instalasi &amp; menjalankan aplikasi</h2>
 <table><tr><th style="width:6%">#</th><th>Langkah</th></tr>
 <tr><td>1</td><td>Pasang <b>Laragon</b> (MySQL), <b>Node.js 20+</b>, dan <b>VS Code</b>.</td></tr>
 <tr><td>2</td><td>Jalankan Laragon (Start All), lalu buat basis data kosong <code>asset_db</code> melalui HeidiSQL atau phpMyAdmin.</td></tr>
@@ -108,7 +111,7 @@
 <tr><td>4</td><td><code>npm install</code></td></tr>
 <tr><td>5</td><td><code>npx prisma db push</code> (membuat tabel)</td></tr>
 <tr><td>6</td><td><code>npm run db:seed</code> (mengisi data demo, sekitar 30 detik)</td></tr>
-<tr><td>7</td><td><code>npm run dev</code>, lalu buka <b>http://localhost:3000</b></td></tr>
+<tr><td>7</td><td><code>npm run build</code> lalu <code>npm start</code>, kemudian buka <b>http://localhost:3000</b>. Pakai <code>npm run dev</code> hanya saat mengubah kode.</td></tr>
 </table>
 <div class="box bad"><b>Kendala yang umum terjadi</b>
 <code>Authentication failed</code>: kata sandi MySQL di <code>DATABASE_URL</code> tidak sesuai •
@@ -118,11 +121,11 @@
 
 <h2>9. Pengujian</h2>
 <table><tr><th style="width:30%">Jenis</th><th>Cara</th></tr>
-<tr><td>Pemeriksaan struktur kode</td><td><code>npm run verify</code>: memeriksa impor, ekspor, nama model, dan handler API (153 file).</td></tr>
+<tr><td>Pemeriksaan struktur kode</td><td><code>npm run verify</code>: memeriksa impor, ekspor, nama model, dan handler API.</td></tr>
 <tr><td>Pemeriksaan tipe</td><td><code>npm run typecheck</code> (TypeScript mode ketat).</td></tr>
-<tr><td>Build produksi</td><td><code>npm run check</code>: gabungan verify, typecheck, dan build.</td></tr>
-<tr><td>Uji fungsi</td><td>Pengujian melalui browser maupun permintaan langsung ke API, misalnya login valid dan tidak valid, pemesanan bersamaan, serta alur persetujuan hingga pengembalian.</td></tr>
-<tr><td>Skenario UAT</td><td>Tersedia di <code>docs/UJI-ALUR-DAN-UAT.md</code>, disusun per peran pengguna.</td></tr>
+<tr><td>Build produksi</td><td><code>npm run check</code>: gabungan verify, uji unit, typecheck, dan build.</td></tr>
+<tr><td>Uji unit</td><td><code>npm test</code>: 20 uji rumus harga, PPN, denda, lembur, dan tanggal WIB.</td></tr>
+<tr><td>Uji alur</td><td><code>npm run test:alur</code>: 51 pemeriksaan dari daftar akun sampai tutup buku.</td></tr>
+<tr><td>Hasil uji dan UAT</td><td>Tersedia di <code>docs/UJI-ALUR-DAN-UAT.md</code>.</td></tr>
 </table>
-<footer class="end">AsetKu • Panduan Tim 02 • Disusun berdasarkan kode sumber aplikasi.</footer>
 </body></html>

@@ -14,7 +14,7 @@
 </section>
 
 <h2>1. Gambaran umum</h2>
-<p>Organisasi seperti perusahaan atau kampus umumnya mengelola ratusan aset, mulai dari gedung, lapangan, dan kendaraan hingga perangkat elektronik dan furnitur. Tanpa sistem terpadu, beberapa kendala yang sering muncul adalah:</p>
+<p>Organisasi dan perusahaan umumnya mengelola ratusan aset, mulai dari gedung, lapangan, dan kendaraan hingga perangkat elektronik dan furnitur. Tanpa sistem terpadu, beberapa kendala yang sering muncul adalah:</p>
 <ul>
   <li>Lokasi, peminjam, dan kondisi aset sulit dipantau.</li>
   <li>Jadwal penggunaan aset bertabrakan karena pencatatan dilakukan secara manual.</li>
@@ -27,7 +27,7 @@
 <table><tr><th>Data</th><th>Jumlah</th><th>Keterangan</th></tr>
 <tr><td>Aset</td><td>470</td><td>7 kategori: Gedung &amp; Ruangan, Fasilitas Olahraga, Elektronik, Kendaraan, Furnitur, Audio Visual, Perlengkapan Presentasi</td></tr>
 <tr><td>Karyawan</td><td>26</td><td>SVP, Area Coordinator, Admin, Facility, Staf Gudang, Satpam (seluruhnya memiliki akun)</td></tr>
-<tr><td>Akun demo</td><td>4 + 5</td><td>Admin, staf, keuangan, penyewa, ditambah 5 akun admin anggota tim</td></tr>
+<tr><td>Akun contoh</td><td>7 + 5</td><td>Admin, staf, keuangan, 4 penyewa, ditambah 5 akun admin anggota tim</td></tr>
 </table>
 
 <h2>2. Peran &amp; hak akses</h2>
@@ -35,13 +35,13 @@
 <table><tr><th style="width:17%">Peran</th><th>Tanggung jawab</th><th style="width:22%">Akun demo</th></tr>
 <tr><td><b>Admin</b></td><td>Mengakses seluruh fitur. Satu-satunya peran yang mengelola akun, karyawan, gaji, lembur, reimburse, serta membuka kembali periode yang sudah ditutup.</td><td><code>admin@example.com</code></td></tr>
 <tr><td><b>Staf gudang</b></td><td>Memproses pesanan, memverifikasi bukti bayar, menangani serah terima dan pengembalian, mengelola aset, perawatan, stock opname, serta penarikan saldo.</td><td><code>staff@example.com</code></td></tr>
-<tr><td><b>Keuangan</b></td><td>Mengelola laporan keuangan, pajak, anggaran, rekonsiliasi, tutup buku, dan audit. Pengeluaran manual bernilai besar (&ge; Rp5 juta) memerlukan persetujuan admin.</td><td><code>finance@example.com</code></td></tr>
+<tr><td><b>Keuangan</b></td><td>Mengelola laporan keuangan, setoran modal, pajak, anggaran, rekonsiliasi, tutup buku, dan audit. Pengeluaran manual bernilai besar (&ge; Rp5 juta) memerlukan persetujuan admin.</td><td><code>finance@example.com</code></td></tr>
 <tr><td><b>Penyewa</b></td><td>Melihat katalog, menyewa dan membeli aset, melakukan pembayaran, mengunggah bukti, memperpanjang atau membatalkan pesanan, serta mengelola dompet.</td><td><code>user@example.com</code></td></tr>
 <tr><td><b>Karyawan</b></td><td>Mengajukan lembur dan reimburse, mencatat perawatan aset (tim facility), dan mengelola profil.</td><td><code>budi@asetku.org</code></td></tr>
 </table>
 <p class="muted">Kata sandi akun demo tercantum di README dan tidak ditampilkan pada slide maupun video.</p>
 
-<h2 class="pb">3. Alur sewa aset (fitur utama)</h2>
+<h2>3. Alur sewa aset (fitur utama)</h2>
 <div class="flow">
   <div class="step"><b>1. Pilih</b><small>Katalog → cek kalender ketersediaan → keranjang sewa</small></div><div class="arr">→</div>
   <div class="step"><b>2. Ajukan</b><small>Isi tanggal &amp; keperluan, setujui ketentuan. Status <i>Menunggu</i></small></div><div class="arr">→</div>
@@ -73,7 +73,7 @@
 </div>
 <div class="flow"><div class="step alt"><b>Ditolak, dibatalkan, atau tidak dibayar</b><small>Stok kembali ke katalog. Bila sudah dibayar, dana dikembalikan ke Saldo Dompet dan tercatat sebagai "Refund pembelian" di buku kas.</small></div></div>
 
-<h2 class="pb">5. Pembayaran &amp; dompet</h2>
+<h2>5. Pembayaran &amp; dompet</h2>
 <table><tr><th style="width:24%">Metode</th><th>Mekanisme</th><th style="width:22%">Dinyatakan lunas</th></tr>
 <tr><td><b>Saldo Dompet + PIN</b></td><td>Saldo dipotong dengan konfirmasi PIN 6 digit. Lima kali salah PIN mengunci dompet selama 15 menit.</td><td>Seketika</td></tr>
 <tr><td><b>Transfer bank / QRIS</b></td><td>Penyewa mentransfer ke rekening perusahaan dan mengunggah bukti. Staf kemudian menerima, meminta bukti ulang, atau menolak pesanan disertai pengembalian dana.</td><td>Setelah diverifikasi staf</td></tr>
@@ -98,12 +98,12 @@
     <li>Dapat diakses oleh admin, staf, dan karyawan tim facility.</li></ul></div>
   <div class="card"><h3>Stock opname</h3>
     <ul><li>Petugas membuat sesi, lalu sistem menyiapkan daftar aset yang seharusnya ada.</li>
-    <li>Kode aset dipindai atau diketik (contoh <code>ELK-012</code>) dan ditandai <i>Ditemukan</i>.</li>
+    <li>Kode pada label aset diketik (contoh <code>ELK-012</code>), atau tombol <b>Ada</b> ditekan di daftarnya.</li>
     <li>Saat sesi ditutup, aset yang tidak ditemukan ditandai <i>Hilang</i>.</li>
     <li>Hasilnya menjadi dasar audit kesesuaian fisik dengan data.</li></ul></div>
 </div>
 
-<h2 class="pb">7. Pencatatan keuangan otomatis</h2>
+<h2>7. Pencatatan keuangan otomatis</h2>
 <p>Setiap arus kas masuk dan keluar tercatat di <b>buku kas</b>. Kegiatan berikut tercatat otomatis tanpa input manual:</p>
 <table><tr><th>Kegiatan</th><th>Dicatat sebagai</th><th style="width:14%">Arah</th></tr>
 <tr><td>Pembayaran sewa</td><td>"Pendapatan sewa", "Premi asuransi", dan "PPN keluaran" (dipisahkan)</td><td>Masuk</td></tr>
@@ -114,14 +114,16 @@
 <tr><td>Pengembalian dana ke dompet</td><td>"Refund sewa" / "Refund pembelian" (porsi PPN dicatat sebagai retur PPN)</td><td>Keluar</td></tr>
 <tr><td>Pembayaran gaji</td><td>"Gaji karyawan" per slip</td><td>Keluar</td></tr>
 <tr><td>Pembayaran reimburse</td><td>"Reimburse karyawan"</td><td>Keluar</td></tr>
+<tr><td>Setoran modal pemilik</td><td>"Setoran modal" (menambah ekuitas, bukan pendapatan)</td><td>Masuk</td></tr>
 <tr><td>Penyetoran PPN</td><td>"Setoran PPN" (mengurangi utang pajak, bukan beban)</td><td>Keluar</td></tr>
 </table>
 <h3>Fitur keuangan lainnya</h3>
 <table><tr><th style="width:24%">Fitur</th><th>Keterangan</th></tr>
-<tr><td>Arus kas</td><td>Filter berdasarkan tanggal, jenis, dan metode; grafik bulanan; ekspor Excel; cetak PDF.</td></tr>
+<tr><td>Arus kas</td><td>Filter berdasarkan tanggal, jenis, metode, dan aset; grafik bulanan; ekspor Excel; cetak PDF.</td></tr>
+<tr><td>Kartu finansial aset</td><td>Di halaman detail tiap aset: pendapatan, biaya perawatan, laba bersih, nilai buku, dan perkiraan waktu balik modal.</td></tr>
 <tr><td>Analitik &amp; peringatan</td><td>Mendeteksi pengeluaran tidak wajar, transaksi ganda, pembayaran yang belum tercatat, dan PPN mendekati jatuh tempo.</td></tr>
 <tr><td>Pajak (PPN)</td><td>Rekap bulanan: dasar pengenaan pajak, PPN keluaran, retur, jumlah disetor, sisa, dan status. Batas setor adalah akhir bulan berikutnya.</td></tr>
-<tr><td>Neraca &amp; penyusutan</td><td>Penyusutan garis lurus per kategori (bawaan 48 bulan) dan nilai buku aset.</td></tr>
+<tr><td>Neraca &amp; penyusutan</td><td>Modal disetor, laba atau rugi berjalan, dan nilai buku. Penyusutan garis lurus sesuai umur tiap kategori, misalnya gedung 240 bulan dan elektronik 48 bulan.</td></tr>
 <tr><td>Anggaran</td><td>Perbandingan target pengeluaran per kategori dengan realisasinya setiap bulan.</td></tr>
 <tr><td>Rekonsiliasi</td><td>Mencocokkan saldo buku dengan saldo rekening atau e-wallet, termasuk pencatatan selisih.</td></tr>
 <tr><td>Tutup buku</td><td>Periode yang sudah ditutup <b>tidak dapat diubah</b>. Hanya admin yang dapat membukanya kembali dengan alasan tertulis dan tercatat di jejak audit.</td></tr>
@@ -129,7 +131,7 @@
 <tr><td>Laporan bulanan</td><td>Dikirim otomatis setiap tanggal 1 kepada admin dan keuangan melalui notifikasi dan email, dilengkapi lampiran Excel.</td></tr>
 </table>
 
-<h2 class="pb">8. SDM: gaji, lembur, reimburse</h2>
+<h2>8. SDM: gaji, lembur, reimburse</h2>
 <div class="grid2">
   <div class="card"><h3>Slip gaji</h3>
   <ul><li>Admin membuat slip per periode untuk seluruh karyawan aktif dengan status awal <i>Draft</i>.</li>

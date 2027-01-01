@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>AsetKu - Perangkat Lunak & Instalasi</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<section class="cover">
+  <div class="band">
+    <span class="tag">PANDUAN TIM • 03</span>
+    <h1>Perangkat Lunak &amp; Instalasi</h1>
+    <p class="sub">Apa saja yang perlu dipasang, urutan menjalankan AsetKu di Windows, dan cara mengatasi kendala yang paling sering muncul.</p>
+  </div>
+  <div>
+    <p><b>Isi:</b> 1. Yang perlu dipasang &nbsp;•&nbsp; 2. Menjalankan dari nol &nbsp;•&nbsp; 3. Membuka lagi di hari lain &nbsp;•&nbsp; 4. Perintah yang sering dipakai &nbsp;•&nbsp; 5. Paket yang digunakan &nbsp;•&nbsp; 6. Kendala dan solusinya</p>
+    <p class="meta">Kelompok 07 PPPTIK UNSIA, IF701. Naskah awal disusun oleh Rizaldi.</p>
+  </div>
+</section>
+<h2>1. Yang perlu dipasang</h2>
+<table><tr><th style="width:27%">Perangkat lunak</th><th>Kegunaan</th><th style="width:25%">Unduh</th></tr>
+<tr><td><b>Laragon</b> (versi Full)</td><td>Menyediakan MySQL 8 dan HeidiSQL. XAMPP atau MySQL terpisah tidak diperlukan.</td><td>laragon.org/download</td></tr>
+<tr><td><b>Node.js 20.6+</b></td><td>Menjalankan aplikasi dan memasang paket. Cek dengan <code>node -v</code>.</td><td>nodejs.org</td></tr>
+<tr><td><b>Git</b></td><td>Mengambil dan memperbarui kode dari GitHub.</td><td>git-scm.com</td></tr>
+<tr><td>Visual Studio Code</td><td>Editor dan terminal (disarankan). Ekstensi yang membantu: Prisma dan Tailwind CSS IntelliSense.</td><td>code.visualstudio.com</td></tr>
+<tr><td>Chrome atau Edge</td><td>Membuka aplikasi dan membuat ulang PDF panduan.</td><td>google.com/chrome</td></tr></table>
+<h2>2. Menjalankan dari nol</h2>
+<table><tr><th style="width:6%">#</th><th>Langkah</th></tr>
+<tr><td>1</td><td>Buka Laragon, klik <b>Start All</b>, lalu tunggu sampai MySQL menyala.</td></tr>
+<tr><td>2</td><td>Klik <b>Database</b> untuk membuka HeidiSQL. Klik kanan, <b>Create new → Database</b>, beri nama <code>asset_db</code>.</td></tr>
+<tr><td>3</td><td><code>git clone https://github.com/ketsar28/asetku_webapp.git</code>, lalu buka foldernya di VS Code.</td></tr>
+<tr><td>4</td><td>Di terminal: <code>copy .env.example .env</code>. Buka <code>.env</code>, isi <code>DATABASE_URL</code>, <code>JWT_SECRET</code> (acak, minimal 32 karakter), dan <code>CRON_SECRET</code>.</td></tr>
+<tr><td>5</td><td><code>npm install</code></td></tr>
+<tr><td>6</td><td><code>npx prisma db push</code> untuk membuat tabel.</td></tr>
+<tr><td>7</td><td><code>npm run db:seed</code> untuk mengisi data contoh.</td></tr>
+<tr><td>8</td><td><code>npm run build</code>, lalu <code>npm start</code>.</td></tr>
+<tr><td>9</td><td>Buka <b>http://localhost:3000</b>. Akun contoh ada di README.</td></tr></table>
+<div class="box tip"><b>Alamat database pada Laragon</b>Root bawaan Laragon tidak memakai password: <code>mysql://root:@localhost:3306/asset_db</code>. Bila Anda memasang password, tulis setelah titik dua: <code>mysql://root:PASSWORD@localhost:3306/asset_db</code>.</div>
+<h2>3. Membuka lagi di hari lain</h2>
+<p>Cukup nyalakan Laragon, lalu jalankan <code>npm start</code>. Langkah 2 sampai 7 tidak perlu diulang. Bila ada kode baru: <code>git pull</code>, <code>npm install</code>, <code>npx prisma db push</code>, <code>npm run db:seed</code>, <code>npm run build</code>, lalu <code>npm start</code>.</p>
+<div class="box warn"><b>Jangan memakai <code>npm run dev</code> saat presentasi</b>Mode itu merakit setiap halaman ketika pertama kali dibuka. Pada pengukuran kami, halaman pertama memerlukan 22,7 detik. Dengan <code>npm run build</code> dan <code>npm start</code>, halaman dikirim dalam waktu kurang dari seperempat detik.</div>
+<h2>4. Perintah yang sering dipakai</h2>
+<table><tr><th style="width:36%">Perintah</th><th>Kegunaan</th></tr>
+<tr><td><code>npm start</code></td><td>Menjalankan hasil build. Untuk presentasi dan pemakaian biasa.</td></tr>
+<tr><td><code>npm run dev</code></td><td>Menjalankan sambil mengubah kode.</td></tr>
+<tr><td><code>npm run check</code></td><td>Memeriksa struktur, uji unit, tipe, dan build sebelum mengirim perubahan.</td></tr>
+<tr><td><code>npm run db:backup</code></td><td>Menyimpan isi database ke folder <code>backups</code>.</td></tr>
+<tr><td><code>npm start -- -p 3001</code></td><td>Memakai port lain bila 3000 terpakai.</td></tr>
+<tr><td><code>node docs/panduan/build-pdf.mjs</code></td><td>Membuat ulang PDF setelah berkas HTML panduan diubah.</td></tr></table>
+<h2>5. Paket yang digunakan</h2>
+<p>Semua paket terpasang lewat <code>npm install</code>. Daftar ini hanya untuk dikenali.</p>
+<table><tr><th style="width:32%">Paket</th><th>Kegunaan</th></tr>
+<tr><td>next 14.2.35, react 18</td><td>Halaman dan API</td></tr>
+<tr><td>@prisma/client, prisma 5</td><td>Skema dan akses database</td></tr>
+<tr><td>bcryptjs, jose</td><td>Mengamankan password dan sesi masuk</td></tr>
+<tr><td>exceljs</td><td>Ekspor Excel</td></tr>
+<tr><td>nodemailer</td><td>Email (opsional)</td></tr>
+<tr><td>tailwindcss, typescript, tsx</td><td>Tampilan, pemeriksaan tipe, serta menjalankan seed dan uji</td></tr></table>
+<h2>6. Kendala dan solusinya</h2>
+<table><tr><th style="width:40%">Pesan</th><th>Solusi</th></tr>
+<tr><td><code>Can't reach database server</code></td><td>MySQL belum menyala. Klik Start All di Laragon.</td></tr>
+<tr><td><code>Authentication failed</code></td><td>Password di <code>DATABASE_URL</code> tidak cocok.</td></tr>
+<tr><td><code>Unknown database 'asset_db'</code></td><td>Database belum dibuat (langkah 2).</td></tr>
+<tr><td><code>Could not find a production build</code></td><td>Jalankan <code>npm run build</code> dulu.</td></tr>
+<tr><td><code>EPERM</code> saat <code>npm install</code></td><td>Hentikan aplikasi dengan Ctrl+C, lalu ulangi.</td></tr>
+<tr><td>Tampilan lama masih muncul</td><td>Tekan Ctrl+F5 di browser.</td></tr></table>
+<footer class="end">AsetKu • Panduan Tim 03 • Langkah memasang di server ada di docs/DEPLOYMENT.md.</footer>
+</body></html>
