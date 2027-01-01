@@ -3,7 +3,7 @@
 # CRON_SECRET dibaca dari .env, jadi tidak perlu ditulis di crontab.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PORT="${PORT:-3100}"
+PORT="${PORT:-3600}"
 case "${1:-}" in
   backup) exec npm run -s db:backup ;;
   reminders|finance|monthly-report)

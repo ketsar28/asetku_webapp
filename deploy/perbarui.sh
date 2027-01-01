@@ -3,7 +3,7 @@
 # Urutan: backup, ambil kode, pasang, build, nyalakan ulang. Bila build gagal, versi lama dikembalikan.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PORT="${PORT:-3100}"
+PORT="${PORT:-3600}"
 
 npm run db:backup
 git pull --ff-only
@@ -11,7 +11,7 @@ npm ci --no-audit --no-fund
 npx prisma generate
 npx prisma db push --skip-generate
 rm -rf .next-lama; [ -d .next ] && cp -a .next .next-lama
-if ! SKIP_TYPECHECK=1 npm run build; then
+if ! SKIP_TYPECHECK=1 nice -n 15 npm run build; then
   rm -rf .next; [ -d .next-lama ] && mv .next-lama .next
   pm2 restart asetku; echo "Build gagal. Versi sebelumnya tetap dipakai." >&2; exit 1
 fi

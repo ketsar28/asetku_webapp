@@ -1,12 +1,12 @@
 # Memasang AsetKu di VPS
 
-Panduan ini ditulis untuk VPS Ubuntu yang **sudah menjalankan aplikasi lain**, seperti server tim. Karena itu AsetKu memakai port sendiri (3100), database sendiri, dan berkas Nginx sendiri. Situs lain tidak disentuh.
+Panduan ini ditulis untuk VPS Ubuntu yang **sudah menjalankan aplikasi lain**, seperti server tim. Karena itu AsetKu memakai port sendiri (3600), database sendiri, dan berkas Nginx sendiri. Situs lain tidak disentuh.
 
 | Yang dipakai | Nilai |
 |---|---|
 | Alamat | `https://asetku.ketsarali.my.id` |
 | Server | `43.133.151.165`, pengguna `ubuntu`, 2 core, RAM 4 GB |
-| Port aplikasi | `127.0.0.1:3100`, hanya bisa dicapai lewat Nginx |
+| Port aplikasi | `127.0.0.1:3600`, hanya bisa dicapai lewat Nginx |
 | Folder kode | `/home/ubuntu/asetku_webapp` |
 | Folder unggahan | `/home/ubuntu/asetku-uploads` |
 
@@ -29,16 +29,16 @@ Masuk dengan `ssh ubuntu@43.133.151.165`, lalu:
 ```bash
 node -v; pm2 -v; nginx -v; mysql --version; git --version
 free -h; df -h /
-sudo ss -ltnp | grep -E ':(80|443|3100|3306) '
+sudo ss -ltnp | grep -E ':(80|443|3600|3306) '
 ```
 
 | Hasil | Tindakan |
 |---|---|
 | Node.js belum ada atau di bawah 20.6 | Pasang Node.js 20. Bila aplikasi lain memakai Node versi lama, pasang lewat `nvm` agar tidak ikut berubah |
 | PM2 belum ada | `sudo npm install -g pm2` |
-| MySQL belum ada | `sudo apt update && sudo apt install -y mysql-server` |
-| Port 3100 sudah dipakai | Pilih port lain, misalnya 3101. Jalankan skrip dengan `PORT=3101` di depan dan ganti angkanya di berkas Nginx |
-| Port 80/443 dipegang selain Nginx (misalnya Caddy, Traefik, atau Docker) | Jangan memasang Nginx baru. Tambahkan alamat AsetKu di program yang sudah ada, arahkan ke `127.0.0.1:3100` |
+| MySQL belum ada | `sudo apt update && sudo NEEDRESTART_SUSPEND=1 apt install -y mysql-server`. Bagian `NEEDRESTART_SUSPEND=1` mencegah layanan lain ikut dinyalakan ulang |
+| Port 3600 sudah dipakai | Pilih port lain, misalnya 3700. Jalankan skrip dengan `PORT=3700` di depan dan ganti angkanya di berkas Nginx |
+| Port 80/443 dipegang selain Nginx (misalnya Caddy, Traefik, atau Docker) | Jangan memasang Nginx baru. Tambahkan alamat AsetKu di program yang sudah ada, arahkan ke `127.0.0.1:3600` |
 | RAM tersisa di bawah 1,5 GB | Tambahkan swap seperti di bawah. Build memerlukan memori cukup besar |
 
 ```bash
@@ -49,6 +49,20 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
 ## 3. Buat database
+
+Server ini dipakai bersama, jadi pemakaian memori MySQL dibatasi lebih dulu:
+
+```bash
+sudo tee /etc/mysql/mysql.conf.d/zz-hemat.cnf <<'EOF'
+[mysqld]
+performance_schema = OFF
+innodb_buffer_pool_size = 128M
+max_connections = 40
+mysqlx = OFF
+skip-log-bin
+EOF
+sudo systemctl restart mysql
+```
 
 ```bash
 sudo mysql
@@ -128,16 +142,21 @@ Periksa dulu zona waktu server dengan `timedatectl`. Zona waktunya tidak perlu d
 
 Jalankan `crontab -e`, lalu tambahkan salah satu blok di bawah. Jadwal milik aplikasi lain jangan dihapus.
 
-Bila server memakai **UTC**:
+Server ini memakai **Asia/Shanghai**, satu jam lebih cepat dari WIB:
 
 ```cron
 15 * * * * bash /home/ubuntu/asetku_webapp/deploy/jadwal.sh reminders >> /home/ubuntu/asetku-jadwal.log 2>&1
-30 0 * * * bash /home/ubuntu/asetku_webapp/deploy/jadwal.sh finance >> /home/ubuntu/asetku-jadwal.log 2>&1
-0 1 1 * * bash /home/ubuntu/asetku_webapp/deploy/jadwal.sh monthly-report >> /home/ubuntu/asetku-jadwal.log 2>&1
-0 19 * * * bash /home/ubuntu/asetku_webapp/deploy/jadwal.sh backup >> /home/ubuntu/asetku-jadwal.log 2>&1
+30 8 * * * bash /home/ubuntu/asetku_webapp/deploy/jadwal.sh finance >> /home/ubuntu/asetku-jadwal.log 2>&1
+0 9 1 * * bash /home/ubuntu/asetku_webapp/deploy/jadwal.sh monthly-report >> /home/ubuntu/asetku-jadwal.log 2>&1
+0 3 * * * bash /home/ubuntu/asetku_webapp/deploy/jadwal.sh backup >> /home/ubuntu/asetku-jadwal.log 2>&1
 ```
 
-Bila server memakai **Asia/Jakarta**, pakai blok yang sama dengan jam `30 7`, `0 8 1`, dan `0 2` untuk tiga baris terakhir. Keduanya berjalan pada pukul 07.30, 08.00 tanggal 1, dan 02.00 WIB.
+Waktunya setara dengan pukul 07.30, 08.00 tanggal 1, dan 02.00 WIB. Bila zona waktu server berbeda, ganti awal tiga baris terakhir:
+
+| Zona waktu | finance | monthly-report | backup |
+|---|---|---|---|
+| UTC | `30 0 * * *` | `0 1 1 * *` | `0 19 * * *` |
+| Asia/Jakarta | `30 7 * * *` | `0 8 1 * *` | `0 2 * * *` |
 
 Bila Node dipasang lewat `nvm`, tambahkan baris `PATH=` di atasnya yang memuat hasil `dirname $(which node)` serta `/usr/bin:/bin`, supaya backup menemukan `npm`.
 
