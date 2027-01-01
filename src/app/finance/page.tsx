@@ -16,7 +16,9 @@ export default function Finance() {
   const [f, setF] = useState({ from: mundur(11), to: todayLocal(), type: "", method: "", asset: useSearchParams().get("asset") ?? "" }), [all, setAll] = useState(false);
   const [assets, setAssets] = useState<any[]>([]), [cari, setCari] = useState("");
   useEffect(() => { api("/api/assets").then(setAssets).catch(() => {}); }, []);
-  const aset = assets.find((a) => String(a.id) === f.asset), pilihAset = (v: string) => { setCari(v); const a = assets.find((x) => `${x.assetCode} ${x.name}` === v); if (a) { setF({ ...f, asset: String(a.id) }); setCari(""); } };
+  const aset = assets.find((a) => String(a.id) === f.asset);
+  // Begitu isian cocok dengan satu aset (walau daftar baru selesai dimuat), filternya langsung aktif
+  useEffect(() => { const a = cari && assets.find((x) => `${x.assetCode} ${x.name}` === cari); if (a) { setF((v) => ({ ...v, asset: String(a.id) })); setCari(""); } }, [cari, assets]);
   const [d, setD] = useState<any>(null); const [open, setOpen] = useState(false); const [err, setErr] = useState("");
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
   const load = () => api(`/api/finance?${qs}${all ? "&limit=all" : ""}`).then((x) => { setD(x); setErr(""); }).catch((e) => setErr(e.message));
@@ -38,7 +40,7 @@ export default function Finance() {
         <Field l="Sampai"><input type="date" className="inp" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
         <Field l="Jenis"><select className="inp" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}><option value="">Semua</option><option value="income">Uang masuk</option><option value="expense">Uang keluar</option></select></Field>
         <Field l="Pembayaran"><select className="inp" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option value="">Semua</option><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option><option value="wallet">Saldo Dompet</option></select></Field>
-        <div className="min-w-[200px] flex-1"><Field l="Aset">{f.asset ? <span className="flex items-center gap-2 rounded-lg border border-moss bg-emerald-50 px-3 py-2 text-sm"><b className="flex-1 truncate">{aset ? `${aset.assetCode} ${aset.name}` : `Aset #${f.asset}`}</b><button type="button" aria-label="Hapus filter aset" onClick={() => setF({ ...f, asset: "" })}><Icon n="x" s={16} /></button></span> : <input className="inp" list="aset" placeholder="Semua aset, ketik kode atau nama" value={cari} onChange={(e) => pilihAset(e.target.value)} />}</Field><datalist id="aset">{assets.map((a) => <option key={a.id} value={`${a.assetCode} ${a.name}`} />)}</datalist></div>
+        <div className="min-w-[200px] flex-1"><Field l="Aset">{f.asset ? <span className="flex items-center gap-2 rounded-lg border border-moss bg-emerald-50 px-3 py-2 text-sm"><b className="flex-1 truncate">{aset ? `${aset.assetCode} ${aset.name}` : `Aset #${f.asset}`}</b><button type="button" aria-label="Hapus filter aset" onClick={() => setF({ ...f, asset: "" })}><Icon n="x" s={16} /></button></span> : <input className="inp" list="aset" placeholder="Semua aset, ketik kode atau nama" value={cari} onChange={(e) => setCari(e.target.value)} />}</Field><datalist id="aset">{assets.map((a) => <option key={a.id} value={`${a.assetCode} ${a.name}`} />)}</datalist></div>
         <div className="flex flex-wrap gap-1.5">{PERIODE.map(([l, v]) => <button key={l} className={`btn-ghost ${f.from === v() && f.to === todayLocal() ? "!border-moss !text-moss" : ""}`} onClick={() => setF({ ...f, from: v(), to: todayLocal() })}>{l}</button>)}</div>
       </div>
       {err && <ErrorBox text={err} retry={load} />}
