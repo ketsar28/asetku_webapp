@@ -1,13 +1,21 @@
 "use client";
 import { confirmDialog } from "../dialog";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, Badge, Empty, Field, Modal, PayFields, UploadField, rp, tgl } from "../ui";
+import { thumb } from "@/lib/asset-photo";
+import { Icon } from "../icons";
+import { useMe } from "../session";
+import { api, Badge, Empty, Field, Modal, PayFields, UploadField, rp, tgl, Loading, useDebounced } from "../ui";
 export default function Assets() {
-  const [rows, setRows] = useState<any[]>([]); const [cats, setCats] = useState<any[]>([]); const [edit, setEdit] = useState<any>(null);
-  const [cat, setCat] = useState(""); const [n, setN] = useState(50); const [hist, setHist] = useState<any>(null); const [err, setErr] = useState(""); const [q, setQ] = useState(""); const [admin, setAdmin] = useState(false);
-  const load = () => api(`/api/assets?q=${encodeURIComponent(q)}`).then(setRows).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, [q]);
-  useEffect(() => { api("/api/categories").then(setCats); api("/api/me").then((m) => setAdmin(m.role === "admin")).catch(() => {}); }, []);
+  const [rows, setRows] = useState<any[]>([]); const [ready, setReady] = useState(false); const sp = useSearchParams(), ubah = sp.get("ubah"), tambah = sp.get("tambah"); const [cats, setCats] = useState<any[]>([]); const [edit, setEdit] = useState<any>(null);
+  const [cat, setCat] = useState(""); const [n, setN] = useState(50); const [err, setErr] = useState(""); const [q, setQ] = useState(""), dq = useDebounced(q.trim()); const admin = useMe()?.role === "admin";
+  const load = () => api(`/api/assets?q=${encodeURIComponent(dq)}`).then(setRows).catch((e) => setErr(e.message)).finally(() => setReady(true));
+  useEffect(() => { load(); }, [dq]);
+  // Formulir ubah memuat data lengkap dulu, sebab daftar hanya berisi kolom ringkas
+  const openEdit = (id: number | string) => api(`/api/assets/${id}`).then(setEdit).catch((e) => setErr(e.message));
+  useEffect(() => { if (ubah) openEdit(ubah); else if (tambah) setEdit({}); }, [ubah, tambah]);
+  useEffect(() => { api("/api/categories").then(setCats); }, []);
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f: any = Object.fromEntries(new FormData(e.currentTarget));
@@ -22,18 +30,18 @@ export default function Assets() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-extrabold">Kelola Aset</h1>{rows.some((a) => a.status === "sold") && <span className="mr-auto rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-800">Terjual / ditahan pesanan: {rows.filter((a) => a.status === "sold").length} aset</span>}<span className="mr-auto" />
-        <input className="inp max-w-xs" placeholder="Cari…" onChange={(e) => setQ(e.target.value)} />
+        <input className="inp max-w-xs" aria-label="Cari aset" placeholder="Cari nama atau kode…" onChange={(e) => setQ(e.target.value)} />
         <select className="inp w-auto" onChange={(e) => { setCat(e.target.value); setN(50); }}><option value="">Semua kategori ({rows.length})</option>{cats.map((c) => <option key={c.id}>{c.name}</option>)}</select>
         <a className="btn-ghost" href="/api/export?type=assets">Export Excel</a><button className="btn-ghost" onClick={() => print()}>Cetak / PDF</button>
         <button className="btn" onClick={() => setEdit({})}>Tambah aset</button></div>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="card overflow-x-auto p-0">
-        {rows.length === 0 ? <Empty text="Belum ada aset. Klik “Tambah aset” untuk memulai." /> :
+        {!ready ? <Loading rows={10} /> : rows.length === 0 ? <Empty text={q ? "Tidak ada aset yang cocok." : "Belum ada aset. Klik “Tambah aset” untuk memulai."} /> :
         <table className="cards-sm w-full text-sm"><thead className="border-b bg-paper"><tr>{["Kode", "Nama", "Kategori", "Lokasi", "Kondisi", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody className="divide-y">{rows.filter((a) => !cat || a.category.name === cat).slice(0, n).map((a) => (
-            <tr key={a.id} className={a.status === "sold" ? "bg-red-50/50" : ""}><td className="td font-mono text-xs">{a.assetCode}</td><td className="td font-semibold">{a.name}<div className="text-xs font-normal text-slate-500">{[a.brand, a.model].filter(Boolean).join(" ")}</div></td>
+            <tr key={a.id} className={a.status === "sold" ? "bg-red-50/50" : ""}><td className="td font-mono text-xs">{a.assetCode}</td><td className="td"><Link href={`/assets/${a.id}`} className="group flex items-center gap-3 font-semibold max-md:justify-end"><img src={thumb(a.imageUrl) || "/logo.png"} alt="" loading="lazy" className="h-10 w-10 rounded-lg object-cover" /><span className="text-left group-hover:text-moss">{a.name}<span className="block text-xs font-normal text-slate-500">{[a.brand, a.model].filter(Boolean).join(" ")}</span></span></Link></td>
               <td className="td">{a.category.name}</td><td className="td">{a.location ?? "-"}</td><td className="td"><Badge v={a.condition} /></td><td className="td"><Badge v={a.status} />{a.status === "sold" && <div className="mt-1 text-xs font-medium text-red-700">Terjual {tgl(a.soldAt)}{Number(a.salePrice) > 0 ? ` • ${rp(a.salePrice)}` : ""}</div>}{a.status === "available" && Number(a.salePrice) > 0 && <div className="mt-1 text-xs text-slate-500">{Number(a.rentalRate) > 0 ? "Disewa & dijual" : "Hanya dijual"} {rp(a.salePrice)}</div>}</td>
-              <td className="td space-x-1 whitespace-nowrap"><button className="btn-ghost" onClick={() => api(`/api/assets/${a.id}`).then((l) => setHist({ a, l }))}>Riwayat</button><button className="btn-ghost" onClick={() => setEdit(a)}>Ubah</button>{admin && <button className="btn-ghost btn-danger" onClick={() => del(a)}>Hapus</button>}</td></tr>))}</tbody></table>}
+              <td className="td space-x-1 whitespace-nowrap"><Link className="btn-ghost" href={`/assets/${a.id}`}><Icon n="eye" s={16} />Detail</Link><button className="btn-ghost" onClick={() => openEdit(a.id)}>Ubah</button>{admin && <button className="btn-ghost btn-danger" onClick={() => del(a)}>Hapus</button>}</td></tr>))}</tbody></table>}
       </div>
       {rows.filter((a) => !cat || a.category.name === cat).length > n && <button className="btn-ghost mx-auto block" onClick={() => setN(n + 50)}>Muat lebih banyak</button>}
       {edit && <Modal title={edit.id ? "Ubah aset" : "Tambah aset"} onClose={() => setEdit(null)}>
@@ -54,9 +62,6 @@ export default function Assets() {
           <div className="sm:col-span-2"><Field l="Harga jual (Rp) — isi jika aset ini juga bisa dibeli, kosongkan jika hanya disewa"><input name="salePrice" type="number" min="0" defaultValue={v.salePrice ? Number(v.salePrice) : ""} className="inp" /></Field></div>
           <button className="btn sm:col-span-2">Simpan</button>
         </form></Modal>}
-      {hist && <Modal title={`Riwayat ${hist.a.name}`} onClose={() => setHist(null)}>
-        {hist.l.length === 0 ? <Empty text="Belum ada catatan." /> : <ol className="space-y-3 border-l-2 border-moss/30 pl-4">{hist.l.map((x: any) => <li key={x.id}><p className="text-sm font-semibold">{x.description}</p><p className="text-xs text-slate-500">{new Date(x.timestamp).toLocaleString("id-ID")} oleh {x.user.name}</p></li>)}</ol>}
-      </Modal>}
     </div>
   );
 }
