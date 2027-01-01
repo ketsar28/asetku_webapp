@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>AsetKu - Panduan Peragaan</title><link rel="stylesheet" href="../../../panduan/src/style.css"></head>
+<body>
+<section class="cover">
+  <div class="band">
+    <span class="tag">PRESENTASI AKHIR</span>
+    <h1>Panduan Peragaan AsetKu</h1>
+    <p class="sub">Persiapan, urutan klik, kalimat pengantar, dan jawaban untuk pertanyaan yang mungkin muncul.</p>
+  </div>
+  <div>
+    <p><b>Isi:</b> 1. Sebelum mulai &nbsp;•&nbsp; 2. Urutan peragaan &nbsp;•&nbsp; 3. Bila terjadi kendala &nbsp;•&nbsp; 4. Pertanyaan yang mungkin muncul</p>
+    <p class="meta">Kelompok 07 PPPTIK UNSIA, IF701: M. Zidan Khalil Gibran, Handika Nur Ichsan, Ibrahim Saleh Siregar, M. Ketsar Ali Abi Wahid, Rizaldi</p>
+  </div>
+</section>
+<h2>1. Sebelum mulai</h2>
+<table><tr><th style="width:6%">☐</th><th>Yang disiapkan</th></tr>
+<tr><td>☐</td><td>Aplikasi berjalan dengan <code>npm run build</code> lalu <code>npm start</code>, atau alamat online sudah dicoba pada hari yang sama.</td></tr>
+<tr><td>☐</td><td>Jalankan <code>npm run db:backup</code> supaya data bisa dikembalikan setelah latihan.</td></tr>
+<tr><td>☐</td><td>Buka tiga jendela browser terpisah (profil berbeda atau mode penyamaran): penyewa <code>user@example.com</code>, staf <code>staff@example.com</code>, keuangan <code>finance@example.com</code>. Masuk lebih dulu di ketiganya.</td></tr>
+<tr><td>☐</td><td>Siapkan satu gambar sebagai contoh bukti transfer, di bawah 3 MB, tanpa data asli.</td></tr>
+<tr><td>☐</td><td>Tutup berkas <code>.env</code>, notifikasi pribadi, dan tab lain.</td></tr>
+<tr><td>☐</td><td>Coba seluruh urutan di bawah sekali. Siapkan video rekamannya sebagai cadangan.</td></tr></table>
+<h2>2. Urutan peragaan (sekitar 8 menit)</h2>
+<table><tr><th style="width:10%">Menit</th><th style="width:44%">Yang dilakukan</th><th>Yang disampaikan</th></tr>
+<tr><td>0–1</td><td>Buka halaman depan, lalu Beranda penyewa.</td><td>"AsetKu menyatukan pencatatan aset, penyewaan, dan keuangan. Kami mulai dari sisi penyewa."</td></tr>
+<tr><td>1–3</td><td><b>Penyewa:</b> Katalog → cari "kamera" → <b>Sewa</b> → <b>Atur tanggal</b> → 3 hari → isi keperluan → <b>Ajukan sewa</b>. Di halaman pembayaran, pilih transfer dan unggah bukti.</td><td>"Biaya, asuransi, dan PPN dihitung server. Bukti transfer wajib, jadi staf tidak memproses pesanan kosong."</td></tr>
+<tr><td>3–5</td><td><b>Staf:</b> Sewa &amp; Serah Terima → <b>Cek bukti</b> → <b>Terima pembayaran</b> → <b>Setujui</b> → <b>Serahkan</b> → buka <b>Berita acara</b>.</td><td>"Satu pesanan melewati pemeriksaan, persetujuan, lalu serah terima. Berita acaranya sudah bernomor resmi."</td></tr>
+<tr><td>5–6</td><td><b>Keuangan:</b> Laporan Keuangan → tunjukkan baris yang baru masuk → ketik kode aset pada filter <b>Aset</b>.</td><td>"Kami tidak mengetik apa pun di sini. Pendapatan sewa dan PPN masuk sendiri dan terpisah."</td></tr>
+<tr><td>6–7</td><td><b>Staf:</b> Kelola Aset → <b>Detail</b> aset tadi → Kartu finansial. Tekan <b>Ctrl+K</b> untuk berpindah halaman.</td><td>"Setiap aset punya rapor: sudah menghasilkan berapa dan kapan balik modal."</td></tr>
+<tr><td>7–8</td><td><b>Penyewa:</b> buat pesanan kedua dan bayar. <b>Staf:</b> tolak dengan refund. Buka <b>Dompet</b> penyewa.</td><td>"Bila pesanan ditolak, uang kembali penuh ke dompet dan bisa ditarik dengan PIN."</td></tr></table>
+<div class="box tip"><b>Bila waktunya hanya 5 menit</b>Jalankan menit 1 sampai 6 saja. Bagian itu sudah menunjukkan inti produk: pesanan sampai menjadi laporan.</div>
+<h2>3. Bila terjadi kendala</h2>
+<table><tr><th style="width:38%">Kejadian</th><th>Yang dilakukan</th></tr>
+<tr><td>Alamat online tidak terbuka</td><td>Pindah ke versi laptop yang sudah menyala di <code>localhost:3000</code>.</td></tr>
+<tr><td>Pesanan ditolak karena tanggal terisi</td><td>Jadikan contoh pencegahan jadwal bentrok, lalu pilih tanggal lain.</td></tr>
+<tr><td>Terlalu banyak percobaan masuk</td><td>Pakai jendela yang sudah masuk. Karena itu ketiganya dibuka lebih dulu.</td></tr>
+<tr><td>Aplikasi berhenti</td><td>Jalankan lagi <code>npm start</code>. Sambil menunggu, lanjutkan dengan slide tangkapan layar.</td></tr></table>
+<h2>4. Pertanyaan yang mungkin muncul</h2>
+<div class="qa"><p class="q">Apa bedanya dengan aplikasi peminjaman biasa?</p><p>Pencatatan keuangannya ikut berjalan. Sewa, penjualan, denda, perawatan, gaji, dan refund langsung masuk buku kas lengkap dengan pajaknya.</p></div>
+<div class="qa"><p class="q">Bagaimana bila dua orang memesan aset yang sama pada saat bersamaan?</p><p>Server mengunci data aset selama memeriksa jadwal. Permintaan kedua menunggu, lalu ditolak. Kami mengujinya dengan tiga permintaan serentak dan hanya satu yang lolos.</p></div>
+<div class="qa"><p class="q">Mengapa PPN 11%, bukan 12%?</p><p>PMK 131/2024 mengenakan tarif 12% atas dasar 11/12 dari harga untuk barang dan jasa nonmewah. Hasilnya setara 11%.</p></div>
+<div class="qa"><p class="q">Apa yang terjadi bila pesanan yang sudah dibayar ditolak?</p><p>Uang kembali ke dompet penyewa dalam satu transaksi database dengan pencatatan kasnya. Bila salah satu langkah gagal, semuanya batal, jadi tidak ada catatan setengah jadi.</p></div>
+<div class="qa"><p class="q">Bisakah laporan bulan lalu diubah?</p><p>Bisa selama bulannya masih terbuka. Setelah tutup buku, semua fitur menolak perubahan. Hanya admin yang dapat membukanya kembali, dan alasannya tersimpan di jejak audit.</p></div>
+<div class="qa"><p class="q">Bagaimana aplikasi ini diuji?</p><p>Ada 20 uji unit untuk rumus dan 51 pemeriksaan alur yang menjalankan aplikasi dari daftar akun sampai tutup buku. Semuanya lulus pada 1 Januari 2027. Uji bersama pengguna di luar tim dilaporkan terpisah.</p></div>
+<div class="qa"><p class="q">Mengapa arus kas pada data contoh minus dalam 12 bulan?</p><p>Karena pembelian 470 aset tercatat pada periode itu, sementara setoran modalnya masuk sebelum periode yang disaring. Saldo kas keseluruhannya tetap positif.</p></div>
+<div class="qa"><p class="q">Apa keterbatasannya sekarang?</p><p>Pembayaran online masih simulasi. Penjualan aset masih dicatat sebagai pendapatan penuh, belum sebagai selisih terhadap nilai buku. Penyusutan baru masuk neraca, belum laba rugi bulanan.</p></div>
+<footer class="end">AsetKu • Panduan Peragaan • Angka uji mengacu ke docs/UJI-ALUR-DAN-UAT.md.</footer>
+</body></html>
