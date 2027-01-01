@@ -2,10 +2,14 @@ import { Prisma, PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { BANKS, EWALLETS } from "../src/lib/banks";
 import { calcPay } from "../src/lib/payroll";
+import { charges } from "../src/lib/pricing";
+import { loanIncomeTx } from "../src/lib/finance";
 import { ensureEmployeeAccount } from "../src/lib/employee-account";
 import EMP from "./employees.json";
 import { PHOTO_TYPES, photoPath } from "../src/lib/asset-photo";
 const db = new PrismaClient();
+// Password akun contoh. Di server publik, isi ketiganya di .env sebelum menjalankan seed.
+const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || "Password123!", TEAM_PASSWORD = process.env.SEED_TEAM_PASSWORD || "123456789";
 let s = 42; const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
 const between = (a: number, b: number, step = 1) => Math.round((a + rnd() * (b - a)) / step) * step;
 const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
@@ -13,11 +17,11 @@ const day = (n: number) => new Date(Date.now() - n * 86400000);
 const pad = (n: number, l = 3) => String(n).padStart(l, "0");
 type Spec = { cat: string; code: string; count: number; names: string[]; brands: string[]; cost: [number, number, number]; rate: [number, number]; unit?: string; loc: string[] };
 const SPECS: Spec[] = [
-  { cat: "Gedung & Ruangan", code: "GDG", count: 60, names: ["Gedung Serbaguna", "Aula Utama", "Ruang Rapat", "Ruang Seminar", "Ruang Kelas", "Ruang Workshop", "Gedung Pertemuan"], brands: ["-"], cost: [150e6, 2500e6, 1e6], rate: [500e3, 5e6], loc: ["Kampus Utama", "Kampus Timur", "Gedung A", "Gedung B"] },
+  { cat: "Gedung & Ruangan", code: "GDG", count: 60, names: ["Gedung Serbaguna", "Aula Utama", "Ruang Rapat", "Ruang Seminar", "Ruang Kelas", "Ruang Workshop", "Gedung Pertemuan"], brands: ["-"], cost: [150e6, 2500e6, 1e6], rate: [500e3, 5e6], loc: ["Gedung Utama", "Gedung Timur", "Gedung A", "Gedung B"] },
   { cat: "Fasilitas Olahraga", code: "OLR", count: 60, names: ["Lapangan Futsal", "Lapangan Badminton", "Lapangan Basket", "Lapangan Tenis", "Lapangan Voli", "Lapangan Mini Soccer"], brands: ["-"], cost: [80e6, 600e6, 1e6], rate: [150e3, 600e3], loc: ["Sport Center", "Area Olahraga Barat", "Area Olahraga Timur"] },
   { cat: "Elektronik", code: "ELK", count: 100, names: ["Laptop", "Proyektor", "Kamera DSLR", "Tablet", "Printer", "Drone", "Monitor", "Kamera Mirrorless"], brands: ["Lenovo", "Epson", "Canon", "Samsung", "HP", "Dell", "DJI", "Sony"], cost: [3e6, 35e6, 1e5], rate: [25e3, 300e3], loc: ["Gudang A", "Gudang B"] },
   { cat: "Kendaraan", code: "KDR", count: 50, names: ["Mobil Avanza", "Minibus Hiace", "Motor Operasional", "Pickup Box", "Bus Mini", "Mobil Innova"], brands: ["Toyota", "Honda", "Suzuki", "Daihatsu", "Isuzu"], cost: [18e6, 600e6, 1e6], rate: [150e3, 2e6], loc: ["Garasi Utama", "Garasi Barat"] },
-  { cat: "Furnitur", code: "FRN", count: 80, names: ["Meja Lipat", "Kursi Lipat", "Tenda Event", "Panggung Portable", "Sofa Tamu", "Meja Rapat", "Kursi Kuliah"], brands: ["Informa", "Olympic", "Ikea"], cost: [300e3, 25e6, 1e4], rate: [5e3, 150e3], loc: ["Gudang C", "Gudang Event"] },
+  { cat: "Furnitur", code: "FRN", count: 80, names: ["Meja Lipat", "Kursi Lipat", "Tenda Event", "Panggung Portable", "Sofa Tamu", "Meja Rapat", "Kursi Seminar"], brands: ["Informa", "Olympic", "Ikea"], cost: [300e3, 25e6, 1e4], rate: [5e3, 150e3], loc: ["Gudang C", "Gudang Event"] },
   { cat: "Peralatan Audio Visual", code: "AVD", count: 70, names: ["Sound System", "Mikrofon Wireless", "Layar Proyektor", "Lighting Panggung", "Kamera Siaran", "Mixer Audio", "Speaker Aktif"], brands: ["Yamaha", "Shure", "JBL", "Behringer", "Sony"], cost: [1e6, 60e6, 1e5], rate: [30e3, 500e3], loc: ["Gudang AV", "Studio"] },
   { cat: "Perlengkapan Presentasi", code: "PRS", count: 50, names: ["Whiteboard", "Flipchart", "Podium", "Laser Pointer", "Papan Display", "Standing Banner"], brands: ["Sakura", "Joyko", "-"], cost: [200e3, 10e6, 1e4], rate: [5e3, 75e3], loc: ["Gudang C", "Ruang Perlengkapan"] },
 ];
@@ -30,11 +34,18 @@ async function main() {
   }
   const dept = await db.department.upsert({ where: { code: "IT" }, update: {}, create: { name: "Teknologi Informasi", code: "IT" } });
   await db.department.upsert({ where: { code: "HR" }, update: {}, create: { name: "Sumber Daya Manusia", code: "HR" } });
-  const mk = (name: string, email: string, role: "admin" | "staff" | "finance" | "user", pw = "Password123!") => db.user.upsert({ where: { email }, update: {}, create: { name, email, role, departmentId: dept.id, passwordHash: bcrypt.hashSync(pw, 10) } });
-  const admin = await mk("Administrator", "admin@example.com", "admin"); await mk("Staff Gudang", "staff@example.com", "staff"); await mk("Staf Keuangan", "finance@example.com", "finance"); const demo = await mk("Peminjam Demo", "user@example.com", "user");
+  const mk = (name: string, email: string, role: "admin" | "staff" | "finance" | "user", pw = DEMO_PASSWORD) => db.user.upsert({ where: { email }, update: {}, create: { name, email, role, departmentId: dept.id, passwordHash: bcrypt.hashSync(pw, 10) } });
+  const admin = await mk("Administrator", "admin@example.com", "admin"); await mk("Staf Gudang", "staff@example.com", "staff"); await mk("Staf Keuangan", "finance@example.com", "finance"); const demo = await mk("Nadia Putri", "user@example.com", "user");
+  const penyewa = [demo, await mk("Bagas Prakoso", "bagas@example.com", "user"), await mk("CV Maju Jaya", "majujaya@example.com", "user"), await mk("PT Sinar Mandiri", "sinarmandiri@example.com", "user")];
   // Akun tim pengembang (administrator / pengendali penuh)
-  for (const [n, e] of [["Rizaldi", "Rizaldi@Asetku.org"], ["M. Zidan Khalil Gibran", "Zidan@Asetku.org"], ["M. Ketsar Ali Abi Wahid", "Ketsar@Asetku.org"], ["Ibrahim Saleh Siregar", "Ibrahim@Asetku.org"], ["Handika Nur Ichsan", "Handika@Asetku.org"]]) await mk(n, e, "admin", "123456789");
+  for (const [n, e] of [["Rizaldi", "Rizaldi@Asetku.org"], ["M. Zidan Khalil Gibran", "Zidan@Asetku.org"], ["M. Ketsar Ali Abi Wahid", "Ketsar@Asetku.org"], ["Ibrahim Saleh Siregar", "Ibrahim@Asetku.org"], ["Handika Nur Ichsan", "Handika@Asetku.org"]]) await mk(n, e, "admin", TEAM_PASSWORD);
   for (const c of SPECS) await db.category.upsert({ where: { name: c.cat }, update: {}, create: { name: c.cat } });
+  // Rapikan nama contoh dari versi sebelumnya
+  for (const [dari, ke] of [["Kampus Utama", "Gedung Utama"], ["Kampus Timur", "Gedung Timur"]]) await db.$executeRaw`UPDATE assets SET location = REPLACE(location, ${dari}, ${ke}), description = REPLACE(description, ${dari}, ${ke}) WHERE location = ${dari}`;
+  await db.$executeRaw`UPDATE assets SET name = REPLACE(name, 'Kursi Kuliah', 'Kursi Seminar'), description = REPLACE(description, 'Kursi Kuliah', 'Kursi Seminar'), image_url = REPLACE(image_url, 'kursi-kuliah', 'kursi-seminar') WHERE name LIKE 'Kursi Kuliah%'`;
+  await db.$executeRaw`UPDATE transactions SET description = REPLACE(description, 'Kursi Kuliah', 'Kursi Seminar') WHERE description LIKE '%Kursi Kuliah%'`;
+  await db.$executeRaw`UPDATE asset_logs SET description = REPLACE(description, 'Peminjam Demo', 'Nadia Putri') WHERE description LIKE '%Peminjam Demo%'`;
+  for (const [email, dari, ke] of [["user@example.com", "Peminjam Demo", "Nadia Putri"], ["staff@example.com", "Staff Gudang", "Staf Gudang"]]) await db.user.updateMany({ where: { email, name: dari }, data: { name: ke } });
   const cats = Object.fromEntries((await db.category.findMany()).map((c) => [c.name, c.id]));
   const data = SPECS.flatMap((sp) => Array.from({ length: sp.count }, (_, k) => {
     const i = k + 1, r = rnd();
@@ -52,6 +63,11 @@ async function main() {
   // Pembelian aset -> uang keluar
   const have = new Set((await db.transaction.findMany({ where: { source: "purchase" }, select: { refNo: true } })).map((t) => t.refNo));
   await db.transaction.createMany({ data: assets.filter((a) => a.purchaseCost && !have.has(a.assetCode)).map((a) => ({ type: "expense" as const, category: "Pembelian aset", amount: a.purchaseCost!, description: `Pembelian ${a.name} (${a.assetCode})`, txDate: a.purchaseDate ?? a.createdAt, source: "purchase", assetId: a.id, refNo: a.assetCode, createdBy: admin.id, createdByName: admin.name })) });
+  // Modal awal pemilik, supaya saldo kas dan neraca contoh masuk akal (bukan pendapatan)
+  if (!(await db.transaction.count({ where: { source: "capital" } }))) {
+    const beli = await db.transaction.aggregate({ where: { source: "purchase", voidedAt: null }, _sum: { amount: true }, _min: { txDate: true } });
+    if (beli._min.txDate) await db.transaction.create({ data: { type: "income", category: "Setoran modal", amount: Math.ceil(Number(beli._sum.amount) / 1e9) * 1e9 + 3e9, description: "Setoran modal awal pemilik", txDate: new Date(+beli._min.txDate - 3 * 86400000), source: "capital", refNo: "MODAL-AWAL", paymentMethod: "transfer", bankName: "Bank Mandiri", accountName: "PT AsetKu Corporate", createdBy: admin.id, createdByName: admin.name } });
+  }
   // Riwayat peminjaman contoh -> sewa & denda (uang masuk)
   if (!(await db.loanRequest.count({ where: { requestNumber: { startsWith: "LN-SEED" } } }))) {
     const ok = assets.filter((a) => a.condition === "good" && Number(a.rentalRate) > 0).filter((_, i) => i % 3 === 0).slice(0, 170);
@@ -60,7 +76,7 @@ async function main() {
       const month = a.rentalUnit === "month", n = month ? pick([30, 60, 90]) : between(1, 5), start = day(month ? between(100, 220) : between(10, 200));
       const end = new Date(+start + (n - 1) * 86400000), late = rnd() < 0.15 ? between(1, 4) : 0, back = new Date(+end + late * 86400000);
       const fee = Number(a.rentalRate) * (month ? Math.ceil(n / 30) : n), fine = late * 10000, no = `LN-SEED-${pad(i + 1, 4)}`;
-      loans.push({ requestNumber: no, userId: demo.id, assetId: a.id, startDate: start, expectedReturnDate: end, actualReturnDate: back, status: "returned" as const, purpose: "Kegiatan operasional", approvedBy: admin.id, rentalFee: fee, fineAmount: fine, requestDate: start });
+      loans.push({ requestNumber: no, userId: pick(penyewa).id, assetId: a.id, startDate: start, expectedReturnDate: end, actualReturnDate: back, status: "returned" as const, purpose: "Kegiatan operasional", approvedBy: admin.id, rentalFee: fee, fineAmount: fine, requestDate: start });
       txs.push({ type: "income" as const, category: "Pendapatan sewa", amount: fee, description: `Sewa aset ${no}`, txDate: start, source: "rental", assetId: a.id, refNo: no, createdBy: admin.id, createdByName: admin.name });
       if (fine) txs.push({ type: "income" as const, category: "Denda keterlambatan", amount: fine, description: `Denda ${no} (${late} hari terlambat)`, txDate: back, source: "fine", assetId: a.id, refNo: no, createdBy: admin.id, createdByName: admin.name });
     });
@@ -112,6 +128,25 @@ async function main() {
   // Foto asli per jenis aset untuk aset yang belum punya foto atau masih memakai ilustrasi SVG lama
   // (foto yang diunggah admin tidak disentuh)
   for (const t of PHOTO_TYPES) await db.asset.updateMany({ where: { name: { startsWith: `${t} ` }, OR: [{ imageUrl: null }, { imageUrl: { startsWith: "/img/assets/" } }] }, data: { imageUrl: photoPath(t) } });
+  // Sewa yang sedang berjalan, supaya dashboard dan daftar pengajuan contoh tidak kosong
+  if (!(await db.loanRequest.count({ where: { requestNumber: { startsWith: "LN-AKTIF" } } }))) {
+    const bebas = assets.filter((a) => a.status === "available" && a.condition === "good" && a.rentalUnit === "day" && Number(a.rentalRate) > 0);
+    const sibuk = new Set((await db.loanRequest.findMany({ where: { status: { in: ["pending", "approved", "on_loan", "overdue"] } }, select: { assetId: true } })).map((l) => l.assetId));
+    // [jenis aset, status, mulai (hari dari sekarang), lama sewa, keperluan, asuransi]
+    const AKTIF: [string, "pending" | "approved" | "on_loan" | "overdue", number, number, string, boolean][] = [
+      ["Ruang Seminar", "on_loan", -1, 4, "Pelatihan tim penjualan", true], ["Kamera DSLR", "on_loan", -2, 5, "Dokumentasi acara perusahaan", true], ["Minibus Hiace", "on_loan", 0, 3, "Antar jemput peserta rapat kerja", false], ["Sound System", "on_loan", -1, 3, "Peluncuran produk", true], ["Laptop", "overdue", -6, 4, "Ujian sertifikasi karyawan", false],
+      ["Tenda Event", "approved", 3, 2, "Bazar akhir pekan", true], ["Lapangan Futsal", "approved", 2, 1, "Turnamen antar divisi", false], ["Proyektor", "pending", 4, 2, "Presentasi klien", false], ["Gedung Pertemuan", "pending", 10, 2, "Rapat umum tahunan", true], ["Mobil Innova", "pending", 5, 3, "Kunjungan cabang", false],
+    ];
+    const hari = (n: number) => new Date(`${new Date(Date.now() + 7 * 3600000 + n * 86400000).toISOString().slice(0, 10)}T00:00:00Z`);
+    for (const [i, [jenis, status, mulai, lama, purpose, insurance]] of AKTIF.entries()) {
+      const a = bebas.find((x) => x.name.startsWith(`${jenis} `) && !sibuk.has(x.id)); if (!a) continue;
+      const c = charges(Number(a.rentalRate) * lama, insurance), no = `LN-AKTIF-${pad(i + 1)}`, bayar = new Date(Math.min(Date.now(), +hari(mulai)) - 86400000), u = penyewa[i % penyewa.length];
+      const l = await db.loanRequest.create({ data: { requestNumber: no, groupNo: `GRP-${no}`, userId: u.id, assetId: a.id, startDate: hari(mulai), expectedReturnDate: hari(mulai + lama - 1), status, purpose, rentalFee: c.rent, insurance, insuranceFee: c.insurance, vatAmount: c.vat, totalAmount: c.total, paymentStatus: "paid", paidAt: bayar, paymentMethod: "transfer", bankName: "BCA", accountName: u.name, accountNo: String(between(1000000000, 9999999999)), termsAcceptedAt: bayar, requestDate: bayar, createdAt: bayar, approvedBy: status === "pending" ? null : admin.id } });
+      await db.transaction.createMany({ data: loanIncomeTx(l, a.name, { paymentMethod: "transfer", bankName: "BCA", accountName: l.accountName, accountNo: l.accountNo }, bayar, admin) as any });
+      if (status === "on_loan" || status === "overdue") await db.asset.update({ where: { id: a.id }, data: { status: "borrowed" } });
+      sibuk.add(a.id);
+    }
+  }
   // Karyawan + riwayat gaji 2 bulan terakhir (otomatis tercatat sebagai uang keluar)
   if (!(await db.employee.count())) {
     const BASE: Record<string, [number, number]> = { SVP: [25e6, 35e6], "Area Coordinator": [9e6, 13e6], Admin: [5e6, 6.5e6], Facility: [4.5e6, 5.5e6], "Staf Gudang": [4e6, 5e6], Satpam: [3.6e6, 4.4e6] };
@@ -138,7 +173,7 @@ async function main() {
     await db.transaction.createMany({ data: txs });
   }
   // Akun login semua karyawan aktif (nama depan@asetku.org, password awal 123456789). Hanya bisa membuka menu Lembur dan Reimburse.
-  for (const e of await db.employee.findMany({ where: { status: "active" } })) await ensureEmployeeAccount(db, e);
+  for (const e of await db.employee.findMany({ where: { status: "active" } })) await ensureEmployeeAccount(db, e, !!process.env.EMPLOYEE_DEFAULT_PASSWORD);
   console.log(`Seed selesai: ${assets.length} aset.`);
 }
 main().finally(() => db.$disconnect());
