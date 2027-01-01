@@ -31,10 +31,10 @@ export default function Finance() {
   const s = d?.summary;
   return (
     <div className="space-y-4">
-      <FinanceTabs /><Pending />
       <div className="hidden print:block"><h1 className="text-xl font-extrabold">Laporan Keuangan AsetKu Corporate</h1><p className="text-sm">Periode {tgl(f.from)} – {tgl(f.to)} • dicetak <span suppressHydrationWarning>{tglWaktu(new Date().toISOString())}</span></p></div>
       <div className="flex flex-wrap items-center gap-3 print:hidden"><h1 className="mr-auto text-2xl font-extrabold">Laporan Keuangan</h1>
         <button className="btn-ghost" onClick={() => api("/api/finance/sync", "POST").then((r) => { toast(`${r.added} transaksi ditambahkan dari data yang sudah ada.`); load(); }).catch((x) => setErr(x.message))}>Sinkronkan data lama</button><a className="btn-ghost" href={`/api/finance/export?${qs}`}>Export Excel</a><button className="btn-ghost" onClick={() => print()}>Cetak / PDF</button><button className="btn" onClick={() => setOpen(true)}>Catat transaksi</button></div>
+      <FinanceTabs /><Pending />
       <div className="card flex flex-wrap items-end gap-3 print:hidden">
         <Field l="Dari"><input type="date" className="inp" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>
         <Field l="Sampai"><input type="date" className="inp" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>

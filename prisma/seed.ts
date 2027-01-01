@@ -18,6 +18,7 @@ const pad = (n: number, l = 3) => String(n).padStart(l, "0");
 /** Merek yang masuk akal untuk tiap jenis aset, supaya tidak ada contoh "Laptop Canon". Jenis di luar daftar memakai merek kategorinya. */
 const MEREK: Record<string, string[]> = { Laptop: ["Lenovo", "HP", "Dell"], Proyektor: ["Epson"], "Kamera DSLR": ["Canon"], "Kamera Mirrorless": ["Sony"], Tablet: ["Samsung"], Printer: ["Epson", "Canon", "HP"], Drone: ["DJI"], Monitor: ["Dell", "Samsung"], "Mobil Avanza": ["Toyota"], "Minibus Hiace": ["Toyota"], "Motor Operasional": ["Honda"], "Pickup Box": ["Suzuki", "Daihatsu"], "Bus Mini": ["Isuzu"], "Mobil Innova": ["Toyota"], "Sound System": ["Yamaha", "JBL"], "Mikrofon Wireless": ["Shure"], "Layar Proyektor": ["-"], "Lighting Panggung": ["-"], "Kamera Siaran": ["Sony"], "Mixer Audio": ["Behringer", "Yamaha"], "Speaker Aktif": ["JBL", "Yamaha"] };
 const merekAset = (nama: string, i: number, cadangan: string) => { const m = MEREK[nama.replace(/ \d+$/, "")]; return m ? m[i % m.length] : cadangan; };
+const muatan = (nama: string) => (/Hiace/.test(nama) ? "14 orang" : /Bus/.test(nama) ? "30 orang" : /Motor|Pickup/.test(nama) ? "2 orang" : "7 orang");
 type Spec = { cat: string; code: string; count: number; names: string[]; brands: string[]; cost: [number, number, number]; rate: [number, number]; unit?: string; loc: string[] };
 const SPECS: Spec[] = [
   { cat: "Gedung & Ruangan", code: "GDG", count: 60, names: ["Gedung Serbaguna", "Aula Utama", "Ruang Rapat", "Ruang Seminar", "Ruang Kelas", "Ruang Workshop", "Gedung Pertemuan"], brands: ["-"], cost: [150e6, 2500e6, 1e6], rate: [500e3, 5e6], loc: ["Gedung Utama", "Gedung Timur", "Gedung A", "Gedung B"] },
@@ -118,7 +119,7 @@ async function main() {
       : /Kamera/.test(n) ? [["Sensor", pick(["24,2 MP", "26,2 MP", "32,5 MP"])], ["Video", pick(["4K 30 fps", "Full HD 60 fps"])], ["Lensa", "Kit 18-55 mm"], ["Kelengkapan", "Baterai, charger, tas, kartu SD 64 GB"]]
       : /Drone/.test(n) ? [["Kamera", "4K"], ["Waktu terbang", `${R(25, 40)} menit`], ["Jarak kendali", "Hingga 10 km"], ["Kelengkapan", "2 baterai, remote, tas"]]
       : [["Tipe", n.replace(/ \d+$/, "")], ["Kondisi", "Terawat, siap pakai"], ["Kelengkapan", "Kabel daya dan buku panduan"]],
-    KDR: () => [["Kapasitas", pick(["2 orang", "7 orang", "14 orang", "30 orang"])], ["Bahan bakar", pick(["Bensin", "Solar"])], ["Transmisi", pick(["Manual", "Otomatis"])], ["Tahun", String(R(2018, 2025))], ["Kelengkapan", "STNK, asuransi, P3K"]],
+    KDR: (n) => [["Kapasitas", muatan(n)], ["Bahan bakar", pick(["Bensin", "Solar"])], ["Transmisi", pick(["Manual", "Otomatis"])], ["Tahun", String(R(2018, 2025))], ["Kelengkapan", "STNK, asuransi, P3K"]],
     FRN: () => [["Bahan", pick(["Besi dan kayu", "Plastik HDPE", "Besi hollow", "Kayu jati"])], ["Dimensi", pick(["120 x 60 cm", "180 x 90 cm", "4 x 6 m"])], ["Warna", pick(["Hitam", "Putih", "Cokelat", "Abu-abu"])], ["Kondisi", "Bersih dan terawat"]],
     AVD: () => [["Daya", `${R(100, 1500, 50)} watt`], ["Konektivitas", pick(["XLR, Bluetooth", "HDMI, USB", "XLR, jack 6,3 mm"])], ["Kelengkapan", "Kabel, stand, tas"], ["Pemeriksaan", "Dites sebelum disewakan"]],
     PRS: () => [["Ukuran", pick(["90 x 120 cm", "60 x 90 cm", "80 x 200 cm"])], ["Bahan", pick(["Aluminium", "Besi", "Kayu"])], ["Kelengkapan", "Spidol, penghapus, stand"], ["Kondisi", "Baik"]],
@@ -132,6 +133,9 @@ async function main() {
     const b = merekAset(a.name, Number(a.assetCode.slice(4)), a.brand ?? "-");
     const desk = `${a.name}${b !== "-" ? ` (${b})` : ""} tersedia untuk disewa di ${a.location ?? "AsetKu"}. Hubungi admin untuk kebutuhan khusus.`;
     await db.asset.update({ where: { id: a.id }, data: { brand: b, model: null, ...(!a.description || / tersedia untuk disewa di .*Hubungi admin/.test(a.description) ? { description: desk } : {}) } });
+  }
+  for (const a of await db.asset.findMany({ where: { assetCode: { startsWith: "KDR-" }, specs: { startsWith: "Kapasitas: " } } })) {
+    const benar = a.specs!.replace(/^Kapasitas: (2|7|14|30) orang/, `Kapasitas: ${muatan(a.name)}`); if (benar !== a.specs) await db.asset.update({ where: { id: a.id }, data: { specs: benar } });
   }
   await db.$executeRaw`UPDATE loan_requests SET total_amount = rental_fee WHERE total_amount = 0 AND rental_fee > 0 AND request_number LIKE 'LN-SEED%'`;
   // Foto asli per jenis aset untuk aset yang belum punya foto atau masih memakai ilustrasi SVG lama
